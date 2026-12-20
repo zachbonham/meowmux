@@ -59,14 +59,11 @@ func run() error {
 		}
 		return nil
 	}
-	load := func(ctx context.Context) (source.Track, error) {
-		tracks, err := find(ctx, src, q)
-		if err != nil {
-			return source.Track{}, err
-		}
-		return tracks[0], nil
-	}
-	return play(load, float64(*volume)/100)
+	return play(ui.Options{
+		Load:   func(ctx context.Context) ([]source.Track, error) { return find(ctx, src, q) },
+		Search: src.Search,
+		Cover:  artwork.Fetch,
+	}, float64(*volume)/100)
 }
 
 // find returns at least one track, or an error.
@@ -82,13 +79,14 @@ func find(ctx context.Context, src source.Source, q source.Query) ([]source.Trac
 	return tracks, err
 }
 
-func play(load ui.Loader, volume float64) error {
+func play(opts ui.Options, volume float64) error {
 	p, err := player.New(volume)
 	if err != nil {
 		return fmt.Errorf("open audio: %w", err)
 	}
 	defer p.Close()
-	_, err = tea.NewProgram(ui.New(ui.FromPlayer(p), load, artwork.Fetch)).Run()
+	opts.Audio = ui.FromPlayer(p)
+	_, err = tea.NewProgram(ui.New(opts)).Run()
 	if errors.Is(err, tea.ErrInterrupted) {
 		return nil
 	}

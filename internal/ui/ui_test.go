@@ -61,6 +61,15 @@ var testTrack = source.Track{
 
 func noCover(context.Context, string) (image.Image, error) { return nil, errors.New("no cover") }
 
+func testOptions(audio Audio, tracks ...source.Track) Options {
+	return Options{
+		Audio:  audio,
+		Load:   func(context.Context) ([]source.Track, error) { return tracks, nil },
+		Search: func(context.Context, source.Query) ([]source.Track, error) { return nil, nil },
+		Cover:  noCover,
+	}
+}
+
 // send updates the model and returns the command without running it.
 func send(m Model, msg tea.Msg) (Model, tea.Cmd) {
 	next, cmd := m.Update(msg)
@@ -74,7 +83,7 @@ func press(m Model, k rune) (Model, tea.Cmd) {
 func playing(t *testing.T) (Model, *fakeAudio) {
 	t.Helper()
 	audio := &fakeAudio{volume: 0.8}
-	m := New(audio, func(context.Context) (source.Track, error) { return testTrack, nil }, noCover)
+	m := New(testOptions(audio, testTrack))
 	m, _ = send(m, tea.WindowSizeMsg{Width: 100, Height: 24})
 	m, cmd := send(m, m.find()())
 	m, _ = send(m, cmd())
@@ -186,7 +195,9 @@ func TestEndThenReplay(t *testing.T) {
 func TestErrorsCanBeRetried(t *testing.T) {
 	loadErr := errors.New("offline")
 	audio := &fakeAudio{err: errors.New("no stream")}
-	m := New(audio, func(context.Context) (source.Track, error) { return testTrack, loadErr }, noCover)
+	o := testOptions(audio, testTrack)
+	o.Load = func(context.Context) ([]source.Track, error) { return []source.Track{testTrack}, loadErr }
+	m := New(o)
 	m, _ = send(m, tea.WindowSizeMsg{Width: 100, Height: 24})
 	m, _ = send(m, m.find()())
 	if !strings.Contains(screen(m), "offline") {

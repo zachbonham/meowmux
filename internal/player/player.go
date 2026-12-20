@@ -122,7 +122,9 @@ func (p *Playback) Stream(samples [][2]float64) (int, bool) {
 		samples[i][1] *= gain
 	}
 	p.frames.Add(int64(n))
-	if !ok {
+	// The decoder only returns fewer samples than asked for at the end. The
+	// mixer then drops this streamer, so there is no later call to rely on.
+	if n < len(samples) {
 		p.end(p.stream.Err())
 	}
 	return n, ok

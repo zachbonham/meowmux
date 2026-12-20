@@ -11,6 +11,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/gopxl/beep/v2"
 )
 
 const samplesPerFrame = 1152
@@ -164,5 +166,31 @@ func TestVolumeIsClamped(t *testing.T) {
 		if v.set(tt.in); v.get() != tt.want {
 			t.Errorf("set(%v) = %v, want %v", tt.in, v.get(), tt.want)
 		}
+	}
+}
+
+// The speaker's mixer drops a streamer after a short read without calling it
+// again, so the end must be noticed then.
+func TestEndIsNoticedThroughTheMixer(t *testing.T) {
+	url := serve(t, func(w http.ResponseWriter, r *http.Request) { w.Write(silentMP3(20)) })
+	s, err := openStream(context.Background(), url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := newPlayback(s, fullVolume())
+	var mixer beep.Mixer
+	mixer.Add(p.output())
+	samples := make([][2]float64, 500) // not a divisor of the track length
+	deadline := time.Now().Add(30 * time.Second)
+	for mixer.Len() > 0 && time.Now().Before(deadline) {
+		mixer.Stream(samples)
+		if p.Buffering() {
+			time.Sleep(time.Millisecond)
+		}
+	}
+	select {
+	case <-p.Done():
+	default:
+		t.Error("the mixer finished the track, but Done is not closed")
 	}
 }

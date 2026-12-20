@@ -14,6 +14,7 @@ type styles struct {
 	text     lipgloss.Style
 	muted    lipgloss.Style
 	err      lipgloss.Style
+	selected lipgloss.Style
 	helpKey  lipgloss.Style
 	bars     []color.Color // visualizer rows, bottom to top
 	progress color.Color
@@ -34,6 +35,7 @@ func defaultStyles(dark bool) styles {
 		text:     lipgloss.NewStyle().Foreground(c("#4C4F69", "#CDD6F4")),
 		muted:    lipgloss.NewStyle().Foreground(muted),
 		err:      lipgloss.NewStyle().Foreground(c("#D20F39", "#F38BA8")),
+		selected: lipgloss.NewStyle().Bold(true).Background(accent).Foreground(c("#EFF1F5", "#1E1E2E")),
 		helpKey:  lipgloss.NewStyle().Foreground(c("#4C4F69", "#A6ADC8")),
 		bars:     lipgloss.Blend1D(barRows, accent, c("#EA76CB", "#F5C2E7")),
 		progress: accent,

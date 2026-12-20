@@ -39,6 +39,9 @@ func (m Model) render() (string, *tea.Image) {
 	if m.width == 0 || m.height == 0 {
 		return "", nil // the size is not known yet
 	}
+	if m.search.open {
+		return m.fit(m.renderSearch()), nil
+	}
 	infoWidth, showArt := m.layout()
 	body := lipgloss.NewStyle().Width(infoWidth).Render(m.info(infoWidth))
 	if showArt {
@@ -63,9 +66,12 @@ func (m Model) render() (string, *tea.Image) {
 	if m.height < 2 {
 		helpLine = ""
 	}
-	// Cut anything that still does not fit, so a tiny window cannot wrap.
-	return lipgloss.NewStyle().MaxWidth(m.width).MaxHeight(m.height).Render(
-		strings.TrimSuffix(main+"\n"+helpLine, "\n")), cover
+	return m.fit(strings.TrimSuffix(main+"\n"+helpLine, "\n")), cover
+}
+
+// fit cuts anything too big for the window, so that a tiny one cannot wrap.
+func (m Model) fit(s string) string {
+	return lipgloss.NewStyle().MaxWidth(m.width).MaxHeight(m.height).Render(s)
 }
 
 // layout returns the width of the text beside the art, and whether the art fits.
@@ -116,7 +122,7 @@ func (m Model) info(width int) string {
 	if m.state == stateFailed {
 		lines = append(lines, m.errorText(width))
 	} else {
-		lines = append(lines, line(m.styles.text, m.status()))
+		lines = append(lines, line(m.styles.text, m.status()+m.queuePosition()))
 	}
 	// Jamendo's terms require this credit and a link to the track's page.
 	lines = append(lines, "",
@@ -163,12 +169,21 @@ func (m Model) progressLine(width int) string {
 	return m.styles.text.Render(left) + m.progress.ViewAs(done) + m.styles.text.Render(right)
 }
 
+func (m Model) queuePosition() string {
+	if len(m.queue) < 2 {
+		return ""
+	}
+	return fmt.Sprintf("   Track %d of %d", m.index+1, len(m.queue))
+}
+
 func (m Model) status() string {
 	var s string
 	switch {
 	case m.state == stateEnded:
 		s = "■ Ended"
-	case m.state == stateOpening:
+	case m.state == stateFailed:
+		s = "✕ Failed"
+	case m.playback == nil:
 		s = "… Loading"
 	case m.playback.Paused():
 		s = "⏸ Paused"

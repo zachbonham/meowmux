@@ -58,8 +58,14 @@ func (a playerAudio) Play(ctx context.Context, url string) (Playback, error) {
 // CoverFetcher downloads a cover image.
 type CoverFetcher func(ctx context.Context, url string) (image.Image, error)
 
-// Loader finds the track to play.
-type Loader func(context.Context) (source.Track, error)
+// Options are the parts of the app the interface drives.
+type Options struct {
+	Audio Audio
+	// Load finds the tracks to play at startup. It returns at least one, or an error.
+	Load   func(context.Context) ([]source.Track, error)
+	Search func(context.Context, source.Query) ([]source.Track, error)
+	Cover  CoverFetcher
+}
 
 type state int
 
@@ -75,14 +81,17 @@ type Model struct {
 	ctx    context.Context
 	cancel context.CancelFunc
 	audio  Audio
-	load   Loader
+	load   func(context.Context) ([]source.Track, error)
 	fetch  CoverFetcher
 
 	state    state
-	track    source.Track // zero until found
-	cover    image.Image  // nil until downloaded, or if that failed
-	playback Playback     // set exactly when state is statePlaying
-	attempt  int          // identifies the current playback; older messages are stale
+	queue    []source.Track
+	index    int                // of track in queue
+	track    source.Track       // zero until found
+	stopOpen context.CancelFunc // ends the current attempt, even while it is opening
+	cover    image.Image        // nil until downloaded, or if that failed
+	playback Playback           // set exactly when state is statePlaying
+	attempt  int                // identifies the current playback; older messages are stale
 	err      error
 	analyzer *visualizer.Analyzer // set with playback
 	samples  []float64
@@ -93,22 +102,26 @@ type Model struct {
 	width, height int
 	keys          keyMap
 	styles        styles
+	searchKeys    searchKeyMap
+	search        searchBox
 	help          help.Model
 	progress      progress.Model
 }
 
-func New(audio Audio, load Loader, fetch CoverFetcher) Model {
+func New(o Options) Model {
 	ctx, cancel := context.WithCancel(context.Background())
 	m := Model{
-		ctx:      ctx,
-		cancel:   cancel,
-		audio:    audio,
-		samples:  make([]float64, visualizer.WindowSize),
-		load:     load,
-		fetch:    fetch,
-		keys:     defaultKeys(),
-		help:     help.New(),
-		progress: progress.New(progress.WithoutPercentage(), progress.WithFillCharacters('━', '─')),
+		ctx:        ctx,
+		cancel:     cancel,
+		audio:      o.Audio,
+		samples:    make([]float64, visualizer.WindowSize),
+		load:       o.Load,
+		fetch:      o.Cover,
+		search:     newSearchBox(ctx, o.Search),
+		searchKeys: defaultSearchKeys(),
+		keys:       defaultKeys(),
+		help:       help.New(),
+		progress:   progress.New(progress.WithoutPercentage(), progress.WithFillCharacters('━', '─')),
 	}
 	m.setStyles(defaultStyles(true))
 	return m
@@ -116,6 +129,7 @@ func New(audio Audio, load Loader, fetch CoverFetcher) Model {
 
 func (m *Model) setStyles(s styles) {
 	m.styles = s
+	m.search.setStyles(s)
 	m.progress.FullColor, m.progress.EmptyColor = s.progress, s.track
 	m.help.Styles = help.Styles{
 		Ellipsis: s.muted, ShortKey: s.helpKey, ShortDesc: s.muted, ShortSeparator: s.muted,
@@ -125,8 +139,8 @@ func (m *Model) setStyles(s styles) {
 
 type (
 	foundMsg struct {
-		track source.Track
-		err   error
+		tracks []source.Track
+		err    error
 	}
 	coverMsg struct {
 		url string
@@ -152,7 +166,7 @@ func tick(after time.Duration) tea.Cmd {
 func (m *Model) animate(now time.Time) time.Duration {
 	elapsed := now.Sub(m.lastTick)
 	m.lastTick = now
-	if m.playback == nil {
+	if m.playback == nil || m.search.open {
 		return idleInterval
 	}
 	m.playback.Samples(m.samples)
@@ -166,8 +180,8 @@ func (m *Model) animate(now time.Time) time.Duration {
 
 func (m Model) find() tea.Cmd {
 	return func() tea.Msg {
-		track, err := m.load(m.ctx)
-		return foundMsg{track, err}
+		tracks, err := m.load(m.ctx)
+		return foundMsg{tracks, err}
 	}
 }
 
@@ -186,10 +200,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, tick(next)
 
 	case foundMsg:
+		if len(m.queue) > 0 {
+			return m, nil // a search result was chosen first
+		}
 		if msg.err != nil {
 			return m.fail(msg.err), nil
 		}
-		m.track = msg.track
+		m.setQueue(msg.tracks, 0)
 		return m.start()
 	case coverMsg:
 		// Without a cover the placeholder stays, so a failure needs no message.
@@ -217,10 +234,24 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		if msg.err != nil {
 			return m.fail(msg.err), nil
 		}
+		if m.index+1 < len(m.queue) {
+			return m.skip(1)
+		}
 		m.state = stateEnded
 
+	case searchDueMsg, resultsMsg:
+		cmd := m.search.update(msg)
+		return m, cmd
 	case tea.KeyPressMsg:
+		if m.search.open {
+			return m.handleSearchKey(msg)
+		}
 		return m.handleKey(msg)
+	default:
+		if m.search.open { // pasted text and cursor blinks
+			cmd := m.search.update(msg)
+			return m, cmd
+		}
 	}
 	return m, nil
 }
@@ -228,12 +259,14 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	switch {
 	case key.Matches(msg, m.keys.Quit):
-		// Keep m.playback: one more frame is drawn before the program exits.
-		if m.playback != nil {
-			m.playback.Stop()
-		}
-		m.cancel()
-		return m, tea.Quit
+		return m.quit()
+	case key.Matches(msg, m.keys.Search):
+		cmd := m.search.show()
+		return m, cmd
+	case key.Matches(msg, m.keys.Next):
+		return m.skip(1)
+	case key.Matches(msg, m.keys.Previous):
+		return m.skip(-1)
 	case key.Matches(msg, m.keys.Pause):
 		switch m.state {
 		case statePlaying:
@@ -259,6 +292,41 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	return m, nil
 }
 
+func (m Model) quit() (tea.Model, tea.Cmd) {
+	// Keep m.playback: one more frame is drawn before the program exits.
+	if m.playback != nil {
+		m.playback.Stop()
+	}
+	m.cancel()
+	return m, tea.Quit
+}
+
+// setQueue replaces the queue and selects a track without starting it.
+func (m *Model) setQueue(tracks []source.Track, index int) {
+	m.queue = tracks
+	m.keys.Next.SetEnabled(len(tracks) > 1)
+	m.keys.Previous.SetEnabled(len(tracks) > 1)
+	m.selectTrack(index)
+}
+
+func (m *Model) selectTrack(index int) {
+	m.index = index
+	if m.track.ArtworkURL != m.queue[index].ArtworkURL {
+		m.cover = nil // tracks from one album share a cover
+	}
+	m.track = m.queue[index]
+}
+
+// skip moves through the queue, and does nothing at either end.
+func (m Model) skip(delta int) (tea.Model, tea.Cmd) {
+	next := m.index + delta
+	if next < 0 || next >= len(m.queue) {
+		return m, nil
+	}
+	m.selectTrack(next)
+	return m.start()
+}
+
 func (m *Model) changeVolume(delta float64) {
 	v := m.audio.Volume()
 	if m.muted > 0 {
@@ -273,7 +341,7 @@ func (m Model) restart() (tea.Model, tea.Cmd) {
 	switch {
 	case m.state == stateFinding:
 		return m, nil
-	case m.track.StreamURL == "":
+	case len(m.queue) == 0:
 		m.state, m.err = stateFinding, nil
 		return m, m.find()
 	}
@@ -285,8 +353,10 @@ func (m Model) start() (tea.Model, tea.Cmd) {
 	m.attempt++
 	m.state, m.err = stateOpening, nil
 	attempt, url := m.attempt, m.track.StreamURL
+	ctx, cancel := context.WithCancel(m.ctx)
+	m.stopOpen = cancel
 	open := func() tea.Msg {
-		pb, err := m.audio.Play(m.ctx, url)
+		pb, err := m.audio.Play(ctx, url)
 		return openedMsg{attempt, pb, err}
 	}
 	return m, tea.Batch(open, m.fetchCover())
@@ -308,6 +378,10 @@ func (m Model) fetchCover() tea.Cmd {
 }
 
 func (m *Model) stop() {
+	if m.stopOpen != nil {
+		m.stopOpen()
+		m.stopOpen = nil
+	}
 	if m.playback != nil {
 		m.playback.Stop()
 		m.playback, m.levels = nil, nil

@@ -3,7 +3,10 @@ package ui
 import "charm.land/bubbles/v2/key"
 
 type keyMap struct {
+	Search     key.Binding
 	Pause      key.Binding
+	Next       key.Binding
+	Previous   key.Binding
 	Restart    key.Binding
 	VolumeUp   key.Binding
 	VolumeDown key.Binding
@@ -13,6 +16,9 @@ type keyMap struct {
 
 func defaultKeys() keyMap {
 	return keyMap{
+		Search:     key.NewBinding(key.WithKeys("/"), key.WithHelp("/", "search")),
+		Next:       key.NewBinding(key.WithKeys("n"), key.WithHelp("n/p", "skip")),
+		Previous:   key.NewBinding(key.WithKeys("p")),
 		Pause:      key.NewBinding(key.WithKeys("space"), key.WithHelp("space", "pause")),
 		Restart:    key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "restart")),
 		VolumeUp:   key.NewBinding(key.WithKeys("+", "=", "up"), key.WithHelp("+/-", "volume")),
@@ -23,7 +29,7 @@ func defaultKeys() keyMap {
 }
 
 func (k keyMap) ShortHelp() []key.Binding {
-	return []key.Binding{k.Pause, k.Restart, k.VolumeUp, k.Mute, k.Quit}
+	return []key.Binding{k.Search, k.Pause, k.Next, k.VolumeUp, k.Mute, k.Restart, k.Quit}
 }
 
 func (k keyMap) FullHelp() [][]key.Binding { return [][]key.Binding{k.ShortHelp()} }
