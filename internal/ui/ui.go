@@ -22,6 +22,7 @@ const (
 	frameInterval = 33 * time.Millisecond // while the visualizer is moving
 	idleInterval  = 200 * time.Millisecond
 	volumeStep    = 0.05
+	seekStep      = 5 * time.Second
 )
 
 // Audio plays tracks. Use FromPlayer to adapt a *player.Player.
@@ -39,6 +40,7 @@ type Playback interface {
 	Samples(dst []float64) // the mono samples most recently heard
 	Paused() bool
 	SetPaused(bool)
+	Seek(pos time.Duration) error
 	Stop()
 	Wait() error
 }
@@ -123,6 +125,8 @@ func New(o Options) Model {
 		help:       help.New(),
 		progress:   progress.New(progress.WithoutPercentage(), progress.WithFillCharacters('━', '─')),
 	}
+	m.keys.Next.SetEnabled(false) // until there is a queue to move through
+	m.keys.Previous.SetEnabled(false)
 	m.setStyles(defaultStyles(true))
 	return m
 }
@@ -276,6 +280,10 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 	case key.Matches(msg, m.keys.Restart):
 		return m.restart()
+	case key.Matches(msg, m.keys.Back):
+		m.seek(-seekStep)
+	case key.Matches(msg, m.keys.Forward):
+		m.seek(seekStep)
 	case key.Matches(msg, m.keys.VolumeUp):
 		m.changeVolume(volumeStep)
 	case key.Matches(msg, m.keys.VolumeDown):
@@ -290,6 +298,13 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		}
 	}
 	return m, nil
+}
+
+func (m *Model) seek(delta time.Duration) {
+	if m.playback != nil {
+		// On failure the track just keeps playing from where it was.
+		_ = m.playback.Seek(m.playback.Position() + delta)
+	}
 }
 
 func (m Model) quit() (tea.Model, tea.Cmd) {

@@ -9,3 +9,5 @@ v1 targets Linux, with cover art drawn by Bubble Tea (`tea.Image`): real images 
 Jamendo API terms: non-commercial use only, no disk caching of audio, and every track must show its artist, a Jamendo credit and a link to its Jamendo page. The client ID comes from `JAMENDO_CLIENT_ID` or `~/.config/meowmux/config.toml`; never commit or print it.
 
 `go test ./...` runs offline. `MEOWMUX_LIVE=1 go test ./internal/player` also checks a real Jamendo stream.
+
+Milestones, future work and past decisions are in `ROADMAP.md`. Keep it current when finishing a milestone or changing a decision.

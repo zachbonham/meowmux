@@ -7,8 +7,14 @@ import (
 	"time"
 )
 
-// ErrNotFound is returned when a requested track does not exist.
-var ErrNotFound = errors.New("track not found")
+var (
+	// ErrNotFound is returned when a requested track does not exist.
+	ErrNotFound = errors.New("track not found")
+	// ErrRateLimited is returned when the provider wants fewer requests.
+	ErrRateLimited = errors.New("request limit reached")
+	// ErrUnauthorized is returned when the provider rejects the app's credentials.
+	ErrUnauthorized = errors.New("credentials rejected")
+)
 
 type Track struct {
 	ID         string

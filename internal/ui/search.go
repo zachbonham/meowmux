@@ -279,7 +279,7 @@ func (m Model) renderSearch() string {
 	case s.state == searchPending:
 		body = []string{line(m.styles.muted, "Searching…")}
 	case s.state == searchFailed:
-		text := ansi.Wrap("Error: "+s.err.Error()+" (press enter to retry)", width, "")
+		text := ansi.Wrap(describe(s.err)+" Press enter to retry.", width, "")
 		body = strings.Split(m.styles.err.Render(text), "\n")
 	case s.state == searchDone && len(s.results) == 0:
 		body = []string{line(m.styles.muted, "No tracks found")}

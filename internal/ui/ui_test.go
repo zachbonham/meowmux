@@ -3,8 +3,12 @@ package ui
 import (
 	"context"
 	"errors"
+	"fmt"
 	"image"
+	"io"
 	"math"
+	"net"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -14,6 +18,7 @@ import (
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
 
+	"github.com/zachbonham/meowmux/internal/player"
 	"github.com/zachbonham/meowmux/internal/source"
 )
 
@@ -24,13 +29,14 @@ type fakePlayback struct {
 	sample            float64 // amplitude of the 1 kHz tone Samples returns
 }
 
-func (p *fakePlayback) Position() time.Duration { return p.pos }
-func (p *fakePlayback) Buffering() bool         { return p.buffering }
-func (p *fakePlayback) Paused() bool            { return p.paused }
-func (p *fakePlayback) SetPaused(v bool)        { p.paused = v }
-func (p *fakePlayback) Stop()                   { p.stopped = true }
-func (p *fakePlayback) Wait() error             { return nil }
-func (p *fakePlayback) SampleRate() int         { return 44100 }
+func (p *fakePlayback) Position() time.Duration     { return p.pos }
+func (p *fakePlayback) Buffering() bool             { return p.buffering }
+func (p *fakePlayback) Paused() bool                { return p.paused }
+func (p *fakePlayback) SetPaused(v bool)            { p.paused = v }
+func (p *fakePlayback) Seek(to time.Duration) error { p.pos = max(to, 0); return nil }
+func (p *fakePlayback) Stop()                       { p.stopped = true }
+func (p *fakePlayback) Wait() error                 { return nil }
+func (p *fakePlayback) SampleRate() int             { return 44100 }
 func (p *fakePlayback) Samples(dst []float64) {
 	for i := range dst {
 		dst[i] = p.sample * math.Sin(2*math.Pi*1000*float64(i)/44100)
@@ -334,5 +340,72 @@ func TestCoverIsFetchedOnceAndRetriedAfterFailure(t *testing.T) {
 	m, _ = send(m, coverMsg{"cover", image.NewGray(image.Rect(0, 0, 1, 1))})
 	if m.fetchCover() != nil {
 		t.Error("cover is fetched again")
+	}
+}
+
+func TestSeekKeys(t *testing.T) {
+	m, audio := playing(t)
+	audio.last.pos = 8 * time.Second
+	m, _ = send(m, tea.KeyPressMsg{Code: tea.KeyRight})
+	if audio.last.pos != 13*time.Second {
+		t.Errorf("right moved to %v, want 13s", audio.last.pos)
+	}
+	for range 3 {
+		m, _ = send(m, tea.KeyPressMsg{Code: tea.KeyLeft})
+	}
+	if audio.last.pos != 0 {
+		t.Errorf("left moved to %v, want 0", audio.last.pos)
+	}
+	m, _ = send(m, endedMsg{m.attempt, nil})
+	_, _ = send(m, tea.KeyPressMsg{Code: tea.KeyRight}) // must not panic
+}
+
+func TestCreditSurvivesSmallWindows(t *testing.T) {
+	m, _ := playing(t)
+	failed := m.fail(errors.New(strings.Repeat("long error ", 30)))
+	for name, model := range map[string]Model{"playing": m, "failed": failed} {
+		for w := minWidth; w <= 100; w += 5 {
+			for h := minHeight; h <= 24; h++ {
+				model, _ = send(model, tea.WindowSizeMsg{Width: w, Height: h})
+				if got := screen(model); !strings.Contains(got, "Music from Jamendo") || !strings.Contains(got, "search") {
+					t.Fatalf("%s at %dx%d lost the credit or help:\n%s", name, w, h, got)
+				}
+			}
+		}
+	}
+	m, _ = send(m, tea.WindowSizeMsg{Width: minWidth - 1, Height: 24})
+	if !strings.Contains(strings.ReplaceAll(screen(m), "\n", " "), "Make the window bigger") {
+		t.Error("no message in a tiny window")
+	}
+}
+
+func TestDescribeErrors(t *testing.T) {
+	timeout := &url.Error{Op: "Get", URL: "x", Err: context.DeadlineExceeded}
+	refused := &net.OpError{Op: "dial", Err: errors.New("connection refused")}
+	for _, tt := range []struct {
+		err  error
+		want string
+	}{
+		{fmt.Errorf("a: %w", source.ErrRateLimited), "request limit"},
+		{source.ErrUnauthorized, "client ID"},
+		{timeout, "too long"},
+		{fmt.Errorf("playback: %w", player.ErrStalled), "too long"},
+		{fmt.Errorf("playback: %w", io.ErrUnexpectedEOF), "connection was lost"},
+		{fmt.Errorf("open stream: %w", refused), "internet connection"},
+		{&net.DNSError{Err: "no such host"}, "internet connection"},
+		{errors.New("something else"), "something else"},
+	} {
+		if got := describe(tt.err); !strings.Contains(got, tt.want) {
+			t.Errorf("describe(%v) = %q, want it to mention %q", tt.err, got, tt.want)
+		}
+	}
+}
+
+func TestNoRetryHintForBadClientID(t *testing.T) {
+	m := New(testOptions(&fakeAudio{}, testTrack))
+	m, _ = send(m, tea.WindowSizeMsg{Width: 100, Height: 24})
+	m, _ = send(m, foundMsg{nil, source.ErrUnauthorized})
+	if got := screen(m); !strings.Contains(got, "client ID") || strings.Contains(got, "to retry") || strings.Contains(got, "skip") {
+		t.Errorf("unexpected screen:\n%s", got)
 	}
 }

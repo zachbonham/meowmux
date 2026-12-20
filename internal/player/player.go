@@ -69,6 +69,8 @@ func (v *volume) gain() float64 {
 
 // Playback is one track being played.
 type Playback struct {
+	mu        sync.Mutex // guards the stream's decoder, which Seek replaces
+	seekMu    sync.Mutex // allows one Seek at a time
 	stream    *stream
 	volume    *volume
 	paused    atomic.Bool
@@ -106,7 +108,9 @@ func (p *Playback) Stream(samples [][2]float64) (int, bool) {
 		p.tap.write(samples, time.Now())
 		return len(samples), true
 	}
-	if !p.stream.buf.ready() {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if !p.stream.in.ready() {
 		p.buffering.Store(true)
 		clear(samples)
 		p.tap.write(samples, time.Now())
@@ -146,6 +150,22 @@ func (p *Playback) end(err error) {
 func (p *Playback) SetPaused(paused bool) { p.paused.Store(paused) }
 
 func (p *Playback) Paused() bool { return p.paused.Load() }
+
+// Seek jumps to a position, or as far as has been downloaded.
+func (p *Playback) Seek(pos time.Duration) error {
+	p.seekMu.Lock()
+	defer p.seekMu.Unlock()
+	// Prepare outside p.mu, so that the audio thread does not wait for it.
+	in, dec, at, err := p.stream.seek(p.stream.format.SampleRate.N(pos))
+	if err != nil {
+		return err
+	}
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	p.stream.in, p.stream.dec = in, dec
+	p.frames.Store(int64(at))
+	return nil
+}
 
 // Stop ends playback early.
 func (p *Playback) Stop() { p.end(context.Canceled) }

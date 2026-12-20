@@ -3,6 +3,7 @@ package jamendo
 import (
 	"context"
 	"errors"
+	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"net/url"
@@ -104,5 +105,26 @@ func TestNetworkErrorHidesClientID(t *testing.T) {
 	_, err := c.Search(context.Background(), source.Query{})
 	if err == nil || strings.Contains(err.Error(), "secret-id") {
 		t.Errorf("want an error without the client ID, got %v", err)
+	}
+}
+
+func TestErrorKinds(t *testing.T) {
+	failed := func(code int) string {
+		return fmt.Sprintf(`{"headers":{"status":"failed","code":%d,"error_message":"x"},"results":[]}`, code)
+	}
+	for _, tt := range []struct {
+		status int
+		body   string
+		want   error
+	}{
+		{200, failed(5), source.ErrUnauthorized},
+		{200, failed(11), source.ErrUnauthorized},
+		{200, failed(6), source.ErrRateLimited},
+		{429, "", source.ErrRateLimited},
+	} {
+		c, _ := testClient(t, tt.status, tt.body)
+		if _, err := c.Search(context.Background(), source.Query{}); !errors.Is(err, tt.want) {
+			t.Errorf("HTTP %d %s: err = %v, want %v", tt.status, tt.body, err, tt.want)
+		}
 	}
 }

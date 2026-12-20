@@ -53,6 +53,18 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("jamendo error %d: %s", e.Code, e.Message)
 }
 
+// Unwrap lets callers test for the errors that package source defines.
+// The codes are listed at https://developer.jamendo.com/v3.0/response-codes.
+func (e *APIError) Unwrap() error {
+	switch e.Code {
+	case 5, 11: // invalid client ID, suspended application
+		return source.ErrUnauthorized
+	case 6:
+		return source.ErrRateLimited
+	}
+	return nil
+}
+
 func (c *Client) Search(ctx context.Context, q source.Query) ([]source.Track, error) {
 	params := url.Values{}
 	set := func(key, value string) {
@@ -140,6 +152,9 @@ func (c *Client) tracks(ctx context.Context, params url.Values) ([]source.Track,
 		return nil, fmt.Errorf("jamendo request: %w", err)
 	}
 	defer res.Body.Close()
+	if res.StatusCode == http.StatusTooManyRequests {
+		return nil, fmt.Errorf("jamendo request: %w", source.ErrRateLimited)
+	}
 	if res.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("jamendo request: HTTP %s", res.Status)
 	}

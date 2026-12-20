@@ -2,6 +2,7 @@ package player
 
 import (
 	"context"
+	"math"
 	"os"
 	"testing"
 	"time"
@@ -55,5 +56,47 @@ func TestLiveFullTrack(t *testing.T) {
 	}
 	if peak < 0.05 {
 		t.Errorf("audio is silent: peak %.3f", peak)
+	}
+}
+
+// TestLiveSeekIsExact compares audio after a seek with the same part of a
+// straight decode, using a real variable-bitrate track.
+func TestLiveSeekIsExact(t *testing.T) {
+	if os.Getenv("MEOWMUX_LIVE") == "" {
+		t.Skip("set MEOWMUX_LIVE=1 to run")
+	}
+	cfg, err := config.Load()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	track, err := jamendo.New(cfg.JamendoClientID).Track(ctx, jamendo.DefaultTrackID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s, err := openStream(ctx, track.StreamURL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	whole := make([][2]float64, s.format.SampleRate.N(track.Duration+5*time.Second))
+	n, _ := s.dec.Stream(whole)
+	whole = whole[:n]
+	for _, sec := range []int{0, 1, 37, 120, 200} {
+		start := time.Now()
+		_, dec, at, err := s.seek(s.format.SampleRate.N(time.Duration(sec)*time.Second) + 123)
+		if err != nil {
+			t.Fatal(err)
+		}
+		took := time.Since(start)
+		got := make([][2]float64, 4096)
+		dec.Stream(got)
+		var worst float64
+		for i := range got {
+			worst = max(worst, math.Abs(got[i][0]-whole[at+i][0]))
+		}
+		t.Logf("%3ds: seek took %v, largest difference %.5f", sec, took, worst)
+		if worst > 0.001 {
+			t.Errorf("audio after seeking to %ds differs from playing there", sec)
+		}
 	}
 }

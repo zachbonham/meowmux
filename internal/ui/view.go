@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"time"
@@ -8,6 +9,8 @@ import (
 	tea "charm.land/bubbletea/v2"
 	"charm.land/lipgloss/v2"
 	"github.com/charmbracelet/x/ansi"
+
+	"github.com/zachbonham/meowmux/internal/source"
 )
 
 const (
@@ -15,6 +18,9 @@ const (
 	artHeight = 13
 	gap       = 3
 	maxInfo   = 72
+	// The smallest window that has room for the credit and the search screen.
+	minWidth  = 30
+	minHeight = 7
 	// Below this width or height the art is dropped to make room for text.
 	minWidthForArt  = 64
 	minHeightForArt = artHeight + 2
@@ -39,11 +45,15 @@ func (m Model) render() (string, *tea.Image) {
 	if m.width == 0 || m.height == 0 {
 		return "", nil // the size is not known yet
 	}
+	if m.width < minWidth || m.height < minHeight {
+		return m.fit(m.styles.muted.Render(ansi.Wrap("Make the window bigger to see meowmux", m.width, ""))), nil
+	}
 	if m.search.open {
 		return m.fit(m.renderSearch()), nil
 	}
 	infoWidth, showArt := m.layout()
-	body := lipgloss.NewStyle().Width(infoWidth).Render(m.info(infoWidth))
+	mainHeight := m.height - 1 // the last line is for help
+	body := lipgloss.NewStyle().Width(infoWidth).Render(m.info(infoWidth, mainHeight))
 	if showArt {
 		body = lipgloss.PlaceVertical(artHeight, lipgloss.Center, body)
 		body = lipgloss.JoinHorizontal(lipgloss.Top, m.art(), strings.Repeat(" ", gap), body)
@@ -51,7 +61,6 @@ func (m Model) render() (string, *tea.Image) {
 
 	// Place the body by hand, because the cover needs its exact position.
 	bodyWidth, bodyHeight := lipgloss.Size(body)
-	mainHeight := max(m.height-1, 1)
 	x, y := max((m.width-bodyWidth)/2, 0), max((mainHeight-bodyHeight)/2, 0)
 	main := lipgloss.NewStyle().Padding(y, 0, 0, x).Render(body)
 	main = lipgloss.Place(m.width, mainHeight, lipgloss.Left, lipgloss.Top, main)
@@ -63,10 +72,7 @@ func (m Model) render() (string, *tea.Image) {
 
 	m.help.SetWidth(max(m.width-2, 1))
 	helpLine := lipgloss.PlaceHorizontal(m.width, lipgloss.Center, m.help.View(m.keys))
-	if m.height < 2 {
-		helpLine = ""
-	}
-	return m.fit(strings.TrimSuffix(main+"\n"+helpLine, "\n")), cover
+	return m.fit(main + "\n" + helpLine), cover
 }
 
 // fit cuts anything too big for the window, so that a tiny one cannot wrap.
@@ -94,40 +100,70 @@ func (m Model) art() string {
 		Align(lipgloss.Center, lipgloss.Center).Render(text)
 }
 
-func (m Model) info(width int) string {
+// info renders the track details in at most the given number of lines. When
+// short of room it drops the least important ones, but never the credit.
+func (m Model) info(width, height int) string {
 	line := func(s lipgloss.Style, text string) string {
 		return s.Render(ansi.Truncate(text, width, "…"))
 	}
+	status := []string{line(m.styles.text, m.status()+m.queuePosition())}
+	if m.state == stateFailed {
+		hint := " Press r to retry."
+		switch {
+		case errors.Is(m.err, source.ErrUnauthorized):
+			hint = "" // retrying cannot help until the app restarts
+		case m.index+1 < len(m.queue):
+			hint = " Press r to retry, or n for the next track."
+		}
+		status = strings.Split(m.styles.err.Render(ansi.Wrap(describe(m.err)+hint, width, "")), "\n")
+	}
 	t := m.track
 	if t.Title == "" {
-		if m.state == stateFailed {
-			return m.errorText(width)
+		if m.state != stateFailed {
+			status = []string{line(m.styles.muted, "Finding a track…")}
 		}
-		return line(m.styles.muted, "Finding a track…")
+		return strings.Join(status[:min(len(status), height)], "\n")
+	}
+
+	// Title, artist, progress and credit always show; the rest shares spare.
+	const fixed = 4
+	status = status[:max(min(len(status), height-fixed), 1)]
+	spare := height - fixed - len(status)
+	take := func(n int) bool {
+		if spare < n {
+			return false
+		}
+		spare -= n
+		return true
+	}
+	showLink := take(1)
+	gapAboveBars := take(1)
+	showGenres := len(t.Genres) > 0 && take(1)
+	gapAboveCredit := take(1)
+	rows := min(spare, barRows)
+	if rows < minBarRows || m.state == stateFailed {
+		rows = 0
 	}
 
 	lines := []string{line(m.styles.title, t.Title), line(m.styles.artist, joinNonEmpty(" · ", t.Artist, t.Album))}
-	if len(t.Genres) > 0 {
+	if showGenres {
 		lines = append(lines, line(m.styles.muted, strings.Join(t.Genres, ", ")))
 	}
-	const below = 5 // lines after the visualizer
-	// Keep one line for help and one blank line above the bars.
-	if rows := min(m.height-2-len(lines)-below, barRows); rows >= minBarRows && m.state != stateFailed {
-		lines = append(lines, "")
-		lines = append(lines, m.visualizer(width, rows)...)
-	} else {
+	if gapAboveBars {
 		lines = append(lines, "")
 	}
+	lines = append(lines, m.visualizer(width, rows)...)
 	lines = append(lines, m.progressLine(width))
-	if m.state == stateFailed {
-		lines = append(lines, m.errorText(width))
-	} else {
-		lines = append(lines, line(m.styles.text, m.status()+m.queuePosition()))
+	lines = append(lines, status...)
+	if gapAboveCredit {
+		lines = append(lines, "")
 	}
 	// Jamendo's terms require this credit and a link to the track's page.
-	lines = append(lines, "",
-		line(m.styles.muted, joinNonEmpty(" · ", "Music from "+t.Provider, licenseName(t.LicenseURL))),
-		line(m.styles.muted.Hyperlink(t.PageURL), t.PageURL))
+	link := m.styles.muted.Hyperlink(t.PageURL)
+	lines = append(lines, line(link, joinNonEmpty(" · ", "Music from "+t.Provider, licenseName(t.LicenseURL))))
+	if showLink {
+		lines = append(lines, line(link, t.PageURL))
+	}
 	return strings.Join(lines, "\n")
 }
 
@@ -141,11 +177,6 @@ func (m Model) visualizer(width, rows int) []string {
 		lines[i] = lipgloss.NewStyle().Foreground(m.styles.bars[rows-1-i]).Render(lines[i])
 	}
 	return lines
-}
-
-func (m Model) errorText(width int) string {
-	text := "Error: " + m.err.Error() + " (press r to retry)"
-	return m.styles.err.Render(ansi.Wrap(text, width, ""))
 }
 
 func (m Model) progressLine(width int) string {

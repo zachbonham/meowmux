@@ -12,12 +12,11 @@ const (
 	highWater = 128 << 10
 )
 
-// buffer holds a download in memory. One goroutine writes while another reads.
+// buffer holds a download in memory. One goroutine writes while others read.
 type buffer struct {
 	mu        sync.Mutex
 	cond      *sync.Cond
-	data      []byte
-	pos       int
+	data      []byte // only ever appended to
 	done      bool
 	err       error // why the download ended early, if it did
 	refilling bool
@@ -50,29 +49,44 @@ func (b *buffer) finish(err error) {
 	}
 }
 
-// Read blocks until data is available or the download has ended.
-func (b *buffer) Read(p []byte) (int, error) {
+// snapshot returns what has arrived so far. It must not be modified.
+func (b *buffer) snapshot() []byte {
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	for b.pos == len(b.data) && !b.done {
+	return b.data
+}
+
+// reader reads a buffer from its own position.
+type reader struct {
+	*buffer
+	pos int
+}
+
+// Read blocks until data is available or the download has ended.
+func (r *reader) Read(p []byte) (int, error) {
+	b := r.buffer
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	for r.pos >= len(b.data) && !b.done {
 		b.cond.Wait()
 	}
-	if b.pos == len(b.data) {
+	if r.pos >= len(b.data) {
 		if b.err != nil {
 			return 0, b.err
 		}
 		return 0, io.EOF
 	}
-	n := copy(p, b.data[b.pos:])
-	b.pos += n
+	n := copy(p, b.data[r.pos:])
+	r.pos += n
 	return n, nil
 }
 
 // ready reports whether enough data is waiting to decode without blocking.
-func (b *buffer) ready() bool {
+func (r *reader) ready() bool {
+	b := r.buffer
 	b.mu.Lock()
 	defer b.mu.Unlock()
-	ahead := len(b.data) - b.pos
+	ahead := len(b.data) - r.pos
 	switch {
 	case b.done || ahead >= highWater:
 		b.refilling = false
