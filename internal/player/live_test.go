@@ -30,7 +30,7 @@ func TestLiveFullTrack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := newPlayback(s, 1)
+	p := newPlayback(s, fullVolume())
 	samples := make([][2]float64, 4096)
 	var peak float64
 	for {

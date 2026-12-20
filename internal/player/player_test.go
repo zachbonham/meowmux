@@ -54,7 +54,7 @@ func TestPlaysWholeTrack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := newPlayback(s, 1)
+	p := newPlayback(s, fullVolume())
 	if err := drain(t, p); err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func TestTruncatedDownloadIsAnError(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := drain(t, newPlayback(s, 1)); !errors.Is(err, io.ErrUnexpectedEOF) {
+	if err := drain(t, newPlayback(s, fullVolume())); !errors.Is(err, io.ErrUnexpectedEOF) {
 		t.Errorf("err = %v, want unexpected EOF", err)
 	}
 }
@@ -91,7 +91,7 @@ func TestSlowDownloadPlaysSilenceWithoutBlocking(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := newPlayback(s, 1)
+	p := newPlayback(s, fullVolume())
 	samples := make([][2]float64, 512)
 	if n, ok := p.Stream(samples); n != len(samples) || !ok {
 		t.Errorf("Stream = %d, %v while buffering", n, ok)
@@ -111,7 +111,7 @@ func TestStop(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p := newPlayback(s, 1)
+	p := newPlayback(s, fullVolume())
 	p.Stop()
 	p.Stop()
 	if err := drain(t, p); !errors.Is(err, context.Canceled) {
@@ -127,5 +127,42 @@ func TestOpenStreamErrors(t *testing.T) {
 	notAudio := serve(t, func(w http.ResponseWriter, r *http.Request) { io.WriteString(w, "<html>") })
 	if _, err := openStream(context.Background(), notAudio); err == nil {
 		t.Error("want an error for a non-MP3 body")
+	}
+}
+
+func fullVolume() *volume {
+	v := &volume{}
+	v.set(1)
+	return v
+}
+
+func TestPauseHoldsPosition(t *testing.T) {
+	url := serve(t, func(w http.ResponseWriter, r *http.Request) { w.Write(silentMP3(1000)) })
+	s, err := openStream(context.Background(), url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := newPlayback(s, fullVolume())
+	p.SetPaused(true)
+	samples := make([][2]float64, 512)
+	samples[0][0] = 1 // stale data the pause must clear
+	if n, ok := p.Stream(samples); n != len(samples) || !ok || samples[0][0] != 0 {
+		t.Errorf("Stream = %d, %v, first sample %v while paused", n, ok, samples[0][0])
+	}
+	if p.Position() != 0 {
+		t.Errorf("position moved to %v while paused", p.Position())
+	}
+	p.SetPaused(false)
+	if err := drain(t, p); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestVolumeIsClamped(t *testing.T) {
+	var v volume
+	for _, tt := range []struct{ in, want float64 }{{-1, 0}, {0.5, 0.5}, {2, 1}} {
+		if v.set(tt.in); v.get() != tt.want {
+			t.Errorf("set(%v) = %v, want %v", tt.in, v.get(), tt.want)
+		}
 	}
 }

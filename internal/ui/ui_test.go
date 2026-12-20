@@ -1,0 +1,219 @@
+package ui
+
+import (
+	"context"
+	"errors"
+	"strings"
+	"testing"
+	"time"
+
+	tea "charm.land/bubbletea/v2"
+	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/x/ansi"
+
+	"github.com/zachbonham/meowmux/internal/source"
+)
+
+type fakePlayback struct {
+	pos               time.Duration
+	paused, buffering bool
+	stopped           bool
+}
+
+func (p *fakePlayback) Position() time.Duration { return p.pos }
+func (p *fakePlayback) Buffering() bool         { return p.buffering }
+func (p *fakePlayback) Paused() bool            { return p.paused }
+func (p *fakePlayback) SetPaused(v bool)        { p.paused = v }
+func (p *fakePlayback) Stop()                   { p.stopped = true }
+func (p *fakePlayback) Wait() error             { return nil }
+
+type fakeAudio struct {
+	volume float64
+	last   *fakePlayback
+	err    error
+}
+
+func (a *fakeAudio) Play(context.Context, string) (Playback, error) {
+	if a.err != nil {
+		return nil, a.err
+	}
+	a.last = &fakePlayback{}
+	return a.last, nil
+}
+func (a *fakeAudio) SetVolume(v float64) { a.volume = min(max(v, 0), 1) }
+func (a *fakeAudio) Volume() float64     { return a.volume }
+
+var testTrack = source.Track{
+	Title: "Inside the Nebula", Artist: "PeerGynt Lobogris", Album: "Winter Solstice",
+	Genres: []string{"spacerock", "rock"}, Duration: 4 * time.Minute, StreamURL: "x", Provider: "Jamendo",
+	PageURL: "https://www.jamendo.com/track/1826705", LicenseURL: "http://creativecommons.org/licenses/by-nc-nd/3.0/",
+}
+
+// send updates the model and returns the command without running it.
+func send(m Model, msg tea.Msg) (Model, tea.Cmd) {
+	next, cmd := m.Update(msg)
+	return next.(Model), cmd
+}
+
+func press(m Model, k rune) (Model, tea.Cmd) {
+	return send(m, tea.KeyPressMsg{Code: k, Text: string(k)})
+}
+
+func playing(t *testing.T) (Model, *fakeAudio) {
+	t.Helper()
+	audio := &fakeAudio{volume: 0.8}
+	m := New(audio, func(context.Context) (source.Track, error) { return testTrack, nil })
+	m, _ = send(m, tea.WindowSizeMsg{Width: 100, Height: 24})
+	m, cmd := send(m, m.find()())
+	m, _ = send(m, cmd())
+	if m.state != statePlaying {
+		t.Fatalf("state = %v, want playing", m.state)
+	}
+	return m, audio
+}
+
+func screen(m Model) string { return ansi.Strip(m.View().Content) }
+
+func TestShowsTrackAndCredit(t *testing.T) {
+	m, audio := playing(t)
+	audio.last.pos = 72 * time.Second
+	got := screen(m)
+	for _, want := range []string{
+		testTrack.Title, testTrack.Artist, testTrack.Album, "spacerock", "1:12", "4:00", "Playing", "Volume 80%",
+		"Music from Jamendo", "CC BY-NC-ND 3.0", testTrack.PageURL, "pause",
+	} {
+		if !strings.Contains(got, want) {
+			t.Errorf("screen is missing %q", want)
+		}
+	}
+	t.Log("\n" + got)
+}
+
+func TestFitsAnyWindow(t *testing.T) {
+	m, _ := playing(t)
+	failed := m.fail(errors.New(strings.Repeat("long error ", 30)))
+	for _, model := range []Model{m, failed} {
+		for w := 1; w <= 130; w += 3 {
+			for h := 1; h <= 40; h++ {
+				model, _ = send(model, tea.WindowSizeMsg{Width: w, Height: h})
+				if gw, gh := lipgloss.Size(screen(model)); gw > w || gh > h {
+					t.Fatalf("%dx%d window got %dx%d of content", w, h, gw, gh)
+				}
+			}
+		}
+	}
+}
+
+func TestPause(t *testing.T) {
+	m, audio := playing(t)
+	m, _ = send(m, tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
+	if !audio.last.paused || !strings.Contains(screen(m), "Paused") {
+		t.Error("space did not pause")
+	}
+	_, _ = send(m, tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
+	if audio.last.paused {
+		t.Error("space did not resume")
+	}
+}
+
+func TestVolumeAndMute(t *testing.T) {
+	m, audio := playing(t)
+	for range 10 {
+		m, _ = press(m, '+')
+	}
+	if audio.volume != 1 {
+		t.Errorf("volume = %v, want 1", audio.volume)
+	}
+	m, _ = press(m, '-')
+	m, _ = press(m, 'm')
+	if audio.volume != 0 || !strings.Contains(screen(m), "Muted") {
+		t.Error("m did not mute")
+	}
+	m, _ = press(m, 'm')
+	if audio.volume != 0.95 {
+		t.Errorf("volume after unmute = %v, want 0.95", audio.volume)
+	}
+	m, _ = press(m, 'm')
+	_, _ = press(m, '-')
+	if audio.volume != 0.9 {
+		t.Errorf("volume key while muted gave %v, want 0.9", audio.volume)
+	}
+}
+
+func TestRestartIgnoresOldPlayback(t *testing.T) {
+	m, audio := playing(t)
+	old, oldAttempt := audio.last, m.attempt
+	m, open := press(m, 'r')
+	if !old.stopped {
+		t.Error("old playback still running")
+	}
+	m, _ = send(m, endedMsg{oldAttempt, context.Canceled})
+	if m.state != stateOpening {
+		t.Errorf("stale end message changed state to %v", m.state)
+	}
+	// Pressing r again makes the first open stale; its audio must be stopped.
+	m, _ = press(m, 'r')
+	m, _ = send(m, open())
+	if !audio.last.stopped || m.playback != nil {
+		t.Error("stale playback was not stopped")
+	}
+}
+
+func TestEndThenReplay(t *testing.T) {
+	m, _ := playing(t)
+	m, _ = send(m, endedMsg{m.attempt, nil})
+	if !strings.Contains(screen(m), "Ended") {
+		t.Error("end is not shown")
+	}
+	m, cmd := send(m, tea.KeyPressMsg{Code: tea.KeySpace, Text: " "})
+	if m, _ = send(m, cmd()); m.state != statePlaying {
+		t.Errorf("state = %v, want playing", m.state)
+	}
+}
+
+func TestErrorsCanBeRetried(t *testing.T) {
+	loadErr := errors.New("offline")
+	audio := &fakeAudio{err: errors.New("no stream")}
+	m := New(audio, func(context.Context) (source.Track, error) { return testTrack, loadErr })
+	m, _ = send(m, tea.WindowSizeMsg{Width: 100, Height: 24})
+	m, _ = send(m, m.find()())
+	if !strings.Contains(screen(m), "offline") {
+		t.Error("search error is not shown")
+	}
+
+	loadErr = nil
+	m, cmd := press(m, 'r')
+	m, cmd = send(m, cmd())
+	m, _ = send(m, cmd())
+	if !strings.Contains(screen(m), "no stream") {
+		t.Error("stream error is not shown")
+	}
+
+	audio.err = nil
+	m, cmd = press(m, 'r')
+	if m, _ = send(m, cmd()); m.state != statePlaying {
+		t.Errorf("state = %v, want playing", m.state)
+	}
+}
+
+func TestQuitStopsPlayback(t *testing.T) {
+	m, audio := playing(t)
+	m, cmd := press(m, 'q')
+	if !audio.last.stopped || cmd == nil {
+		t.Error("q did not stop and quit")
+	}
+	screen(m) // Bubble Tea draws once more after quitting; this must not panic
+}
+
+func TestLicenseName(t *testing.T) {
+	for url, want := range map[string]string{
+		"http://creativecommons.org/licenses/by-nc-nd/3.0/":  "CC BY-NC-ND 3.0",
+		"https://creativecommons.org/publicdomain/zero/1.0/": "CC0 1.0",
+		"https://example.com/license":                        "https://example.com/license",
+		"":                                                   "",
+	} {
+		if got := licenseName(url); got != want {
+			t.Errorf("licenseName(%q) = %q, want %q", url, got, want)
+		}
+	}
+}

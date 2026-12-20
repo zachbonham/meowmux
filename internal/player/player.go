@@ -4,6 +4,7 @@ package player
 import (
 	"context"
 	"fmt"
+	"math"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -19,7 +20,7 @@ const (
 
 // Player owns the audio output. Create only one per process.
 type Player struct {
-	volume float64
+	volume volume
 }
 
 // New opens the default audio device. Volume ranges from 0 to 1.
@@ -27,8 +28,16 @@ func New(volume float64) (*Player, error) {
 	if err := speaker.Init(sampleRate, sampleRate.N(latency)); err != nil {
 		return nil, err
 	}
-	return &Player{volume: volume}, nil
+	p := &Player{}
+	p.SetVolume(volume)
+	return p, nil
 }
+
+// SetVolume takes effect immediately and carries over to later tracks.
+// Values outside 0 to 1 are clamped.
+func (p *Player) SetVolume(v float64) { p.volume.set(v) }
+
+func (p *Player) Volume() float64 { return p.volume.get() }
 
 func (p *Player) Close() { speaker.Close() }
 
@@ -38,15 +47,31 @@ func (p *Player) Play(ctx context.Context, url string) (*Playback, error) {
 	if err != nil {
 		return nil, err
 	}
-	pb := newPlayback(s, p.volume)
+	pb := newPlayback(s, &p.volume)
 	speaker.Play(pb.output())
 	return pb, nil
+}
+
+// volume is a level from 0 to 1 shared with the audio thread.
+type volume struct{ bits atomic.Uint64 }
+
+func (v *volume) set(level float64) {
+	v.bits.Store(math.Float64bits(min(max(level, 0), 1)))
+}
+
+func (v *volume) get() float64 { return math.Float64frombits(v.bits.Load()) }
+
+// gain is squared because hearing is not linear; it makes steps sound even.
+func (v *volume) gain() float64 {
+	level := v.get()
+	return level * level
 }
 
 // Playback is one track being played.
 type Playback struct {
 	stream    *stream
-	volume    float64
+	volume    *volume
+	paused    atomic.Bool
 	frames    atomic.Int64 // decoded at the track's own sample rate
 	buffering atomic.Bool
 	done      chan struct{}
@@ -54,7 +79,7 @@ type Playback struct {
 	err       error // set before done is closed
 }
 
-func newPlayback(s *stream, volume float64) *Playback {
+func newPlayback(s *stream, volume *volume) *Playback {
 	return &Playback{stream: s, volume: volume, done: make(chan struct{})}
 }
 
@@ -73,6 +98,10 @@ func (p *Playback) Stream(samples [][2]float64) (int, bool) {
 		return 0, false
 	default:
 	}
+	if p.paused.Load() {
+		clear(samples)
+		return len(samples), true
+	}
 	if !p.stream.buf.ready() {
 		p.buffering.Store(true)
 		clear(samples)
@@ -81,9 +110,10 @@ func (p *Playback) Stream(samples [][2]float64) (int, bool) {
 	p.buffering.Store(false)
 
 	n, ok := p.stream.dec.Stream(samples)
+	gain := p.volume.gain()
 	for i := range samples[:n] {
-		samples[i][0] *= p.volume
-		samples[i][1] *= p.volume
+		samples[i][0] *= gain
+		samples[i][1] *= gain
 	}
 	p.frames.Add(int64(n))
 	if !ok {
@@ -103,6 +133,11 @@ func (p *Playback) end(err error) {
 		p.stream.close()
 	})
 }
+
+// SetPaused pauses or resumes. The download continues while paused.
+func (p *Playback) SetPaused(paused bool) { p.paused.Store(paused) }
+
+func (p *Playback) Paused() bool { return p.paused.Load() }
 
 // Stop ends playback early.
 func (p *Playback) Stop() { p.end(context.Canceled) }

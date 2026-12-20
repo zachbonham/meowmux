@@ -1,0 +1,29 @@
+package ui
+
+import "charm.land/bubbles/v2/key"
+
+type keyMap struct {
+	Pause      key.Binding
+	Restart    key.Binding
+	VolumeUp   key.Binding
+	VolumeDown key.Binding
+	Mute       key.Binding
+	Quit       key.Binding
+}
+
+func defaultKeys() keyMap {
+	return keyMap{
+		Pause:      key.NewBinding(key.WithKeys("space"), key.WithHelp("space", "pause")),
+		Restart:    key.NewBinding(key.WithKeys("r"), key.WithHelp("r", "restart")),
+		VolumeUp:   key.NewBinding(key.WithKeys("+", "=", "up"), key.WithHelp("+/-", "volume")),
+		VolumeDown: key.NewBinding(key.WithKeys("-", "_", "down")),
+		Mute:       key.NewBinding(key.WithKeys("m"), key.WithHelp("m", "mute")),
+		Quit:       key.NewBinding(key.WithKeys("q", "ctrl+c"), key.WithHelp("q", "quit")),
+	}
+}
+
+func (k keyMap) ShortHelp() []key.Binding {
+	return []key.Binding{k.Pause, k.Restart, k.VolumeUp, k.Mute, k.Quit}
+}
+
+func (k keyMap) FullHelp() [][]key.Binding { return [][]key.Binding{k.ShortHelp()} }
