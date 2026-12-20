@@ -1,8 +1,9 @@
+<p align="center"><img src="meowmux.jpg" alt="meowmux: a cat in sunglasses and headphones"></p>
+
 # meowmux
 
 A terminal music player for free music from [Jamendo](https://www.jamendo.com), with cover art and a live visualizer.
 
-![meowmux demo](./meowmux.png)
 
 ![meowmux demo](./demo.gif)
 
