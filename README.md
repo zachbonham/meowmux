@@ -2,21 +2,10 @@
 
 A terminal music player for free music from [Jamendo](https://www.jamendo.com), with cover art and a live visualizer.
 
-```
-╭────────────────────────╮   Inside the Nebula (Rm 2021)
-│                        │   PeerGynt Lobogris · Winter Solstice
-│                        │   spacerock, rock, hardrock
-│                        │
-│                        │                  ▁▁ ▁▁    ▇▇ ▆▆ ▁▁ ▂▂
-│       cover art        │                  ██ ██ ▃▃ ██ ██ ██ ██ ▅▅ ▄▄ ▂▂ ▅▅
-│                        │            ▂▂ ▅▅ ██ ██ ██ ██ ██ ██ ██ ██ ██ ██ ██ ▆▆ ▃▃
-│                        │   ▁▁ ▃▃ ▇▇ ██ ██ ██ ██ ██ ██ ██ ██ ██ ██ ██ ██ ██ ██ ██
-│                        │   1:12 ━━━━━━━━━━━━━━━━━────────────────────────────── 4:00
-│                        │   ▶ Playing   Volume 80%   Track 3 of 50
-│                        │
-│                        │   Music from Jamendo · CC BY-NC-ND 3.0
-╰────────────────────────╯   https://www.jamendo.com/track/1826705
-```
+![meowmux demo](./meowmux.png)
+
+![meowmux demo](./demo.gif)
+
 
 ## Setup
 
