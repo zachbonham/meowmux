@@ -3,6 +3,8 @@ package ui
 import (
 	"context"
 	"errors"
+	"math"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -18,6 +20,7 @@ type fakePlayback struct {
 	pos               time.Duration
 	paused, buffering bool
 	stopped           bool
+	sample            float64 // amplitude of the 1 kHz tone Samples returns
 }
 
 func (p *fakePlayback) Position() time.Duration { return p.pos }
@@ -26,6 +29,12 @@ func (p *fakePlayback) Paused() bool            { return p.paused }
 func (p *fakePlayback) SetPaused(v bool)        { p.paused = v }
 func (p *fakePlayback) Stop()                   { p.stopped = true }
 func (p *fakePlayback) Wait() error             { return nil }
+func (p *fakePlayback) SampleRate() int         { return 44100 }
+func (p *fakePlayback) Samples(dst []float64) {
+	for i := range dst {
+		dst[i] = p.sample * math.Sin(2*math.Pi*1000*float64(i)/44100)
+	}
+}
 
 type fakeAudio struct {
 	volume float64
@@ -215,5 +224,45 @@ func TestLicenseName(t *testing.T) {
 		if got := licenseName(url); got != want {
 			t.Errorf("licenseName(%q) = %q, want %q", url, got, want)
 		}
+	}
+}
+
+func TestRenderBars(t *testing.T) {
+	got := renderBars([]float64{0, 0.25, 0.5, 1}, 2)
+	want := []string{"         ██", "▁▁ ▄▄ ██ ██"}
+	if !slices.Equal(got, want) {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestVisualizerFollowsAudio(t *testing.T) {
+	m, audio := playing(t)
+	now := time.Now()
+	run := func(frames int) time.Duration {
+		var next time.Duration
+		for range frames {
+			now = now.Add(frameInterval)
+			next = m.animate(now)
+		}
+		return next
+	}
+
+	audio.last.sample = 0.2
+	if next := run(30); next != frameInterval {
+		t.Errorf("next frame in %v while playing, want %v", next, frameInterval)
+	}
+	if peak := slices.Max(m.levels); peak < 0.5 {
+		t.Errorf("peak = %v for a loud tone", peak)
+	}
+	if !strings.Contains(screen(m), "█") {
+		t.Error("bars are not drawn")
+	}
+
+	audio.last.sample, audio.last.paused = 0, true
+	if next := run(60); next != idleInterval {
+		t.Errorf("next frame in %v after settling while paused, want %v", next, idleInterval)
+	}
+	if strings.Contains(screen(m), "█") {
+		t.Error("bars did not fall while paused")
 	}
 }

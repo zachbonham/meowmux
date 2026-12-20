@@ -11,8 +11,8 @@ import (
 )
 
 const (
-	artWidth  = 24 // including the border; about square, as cells are 1:2
-	artHeight = 12
+	artWidth  = 26 // including the border; about square, as cells are 1:2
+	artHeight = 13
 	gap       = 3
 	maxInfo   = 72
 	// Below this width or height the art is dropped to make room for text.
@@ -34,13 +34,7 @@ func (m Model) render() string {
 	if m.width == 0 || m.height == 0 {
 		return "" // the size is not known yet
 	}
-	showArt := m.width >= minWidthForArt && m.height >= minHeightForArt
-	infoWidth := m.width - 2
-	if showArt {
-		infoWidth -= artWidth + gap
-	}
-	infoWidth = max(min(infoWidth, maxInfo), 1)
-
+	infoWidth, showArt := m.layout()
 	body := lipgloss.NewStyle().Width(infoWidth).Render(m.info(infoWidth))
 	if showArt {
 		body = lipgloss.JoinHorizontal(lipgloss.Center, m.art(), strings.Repeat(" ", gap), body)
@@ -55,6 +49,16 @@ func (m Model) render() string {
 	// Cut anything that still does not fit, so a tiny window cannot wrap.
 	return lipgloss.NewStyle().MaxWidth(m.width).MaxHeight(m.height).Render(
 		strings.TrimSuffix(main+"\n"+helpLine, "\n"))
+}
+
+// layout returns the width of the text beside the art, and whether the art fits.
+func (m Model) layout() (infoWidth int, showArt bool) {
+	showArt = m.width >= minWidthForArt && m.height >= minHeightForArt
+	infoWidth = m.width - 2
+	if showArt {
+		infoWidth -= artWidth + gap
+	}
+	return max(min(infoWidth, maxInfo), 1), showArt
 }
 
 // art is a placeholder until covers are drawn.
@@ -79,7 +83,15 @@ func (m Model) info(width int) string {
 	if len(t.Genres) > 0 {
 		lines = append(lines, line(m.styles.muted, strings.Join(t.Genres, ", ")))
 	}
-	lines = append(lines, "", m.progressLine(width))
+	const below = 5 // lines after the visualizer
+	// Keep one line for help and one blank line above the bars.
+	if rows := min(m.height-2-len(lines)-below, barRows); rows >= minBarRows && m.state != stateFailed {
+		lines = append(lines, "")
+		lines = append(lines, m.visualizer(width, rows)...)
+	} else {
+		lines = append(lines, "")
+	}
+	lines = append(lines, m.progressLine(width))
 	if m.state == stateFailed {
 		lines = append(lines, m.errorText(width))
 	} else {
@@ -90,6 +102,18 @@ func (m Model) info(width int) string {
 		line(m.styles.muted, joinNonEmpty(" · ", "Music from "+t.Provider, licenseName(t.LicenseURL))),
 		line(m.styles.muted.Hyperlink(t.PageURL), t.PageURL))
 	return strings.Join(lines, "\n")
+}
+
+func (m Model) visualizer(width, rows int) []string {
+	levels := m.levels
+	if n := barCount(width); len(levels) != n {
+		levels = make([]float64, n) // nothing playing, or just resized
+	}
+	lines := renderBars(levels, rows)
+	for i := range lines {
+		lines[i] = lipgloss.NewStyle().Foreground(m.styles.bars[rows-1-i]).Render(lines[i])
+	}
+	return lines
 }
 
 func (m Model) errorText(width int) string {

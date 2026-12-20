@@ -74,13 +74,16 @@ type Playback struct {
 	paused    atomic.Bool
 	frames    atomic.Int64 // decoded at the track's own sample rate
 	buffering atomic.Bool
+	tap       tap
 	done      chan struct{}
 	endOnce   sync.Once
 	err       error // set before done is closed
 }
 
 func newPlayback(s *stream, volume *volume) *Playback {
-	return &Playback{stream: s, volume: volume, done: make(chan struct{})}
+	p := &Playback{stream: s, volume: volume, done: make(chan struct{})}
+	p.tap.rate = p.SampleRate()
+	return p
 }
 
 func (p *Playback) output() beep.Streamer {
@@ -100,16 +103,19 @@ func (p *Playback) Stream(samples [][2]float64) (int, bool) {
 	}
 	if p.paused.Load() {
 		clear(samples)
+		p.tap.write(samples, time.Now())
 		return len(samples), true
 	}
 	if !p.stream.buf.ready() {
 		p.buffering.Store(true)
 		clear(samples)
+		p.tap.write(samples, time.Now())
 		return len(samples), true
 	}
 	p.buffering.Store(false)
 
 	n, ok := p.stream.dec.Stream(samples)
+	p.tap.write(samples[:n], time.Now()) // before the gain, so volume does not shrink the bars
 	gain := p.volume.gain()
 	for i := range samples[:n] {
 		samples[i][0] *= gain
@@ -158,6 +164,13 @@ func (p *Playback) Wait() error {
 func (p *Playback) Position() time.Duration {
 	return p.stream.format.SampleRate.D(int(p.frames.Load()))
 }
+
+// SampleRate is the rate of the track and of the data from Samples.
+func (p *Playback) SampleRate() int { return int(p.stream.format.SampleRate) }
+
+// Samples fills dst with the mono samples most recently heard. It returns
+// silence while paused or buffering, and ignores the volume setting.
+func (p *Playback) Samples(dst []float64) { p.tap.read(dst, time.Now()) }
 
 // Buffering reports whether playback is waiting for the download.
 func (p *Playback) Buffering() bool { return p.buffering.Load() }

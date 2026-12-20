@@ -4,6 +4,7 @@ package ui
 import (
 	"context"
 	"math"
+	"slices"
 	"time"
 
 	"charm.land/bubbles/v2/help"
@@ -13,11 +14,13 @@ import (
 
 	"github.com/zachbonham/meowmux/internal/player"
 	"github.com/zachbonham/meowmux/internal/source"
+	"github.com/zachbonham/meowmux/internal/visualizer"
 )
 
 const (
-	refreshInterval = 200 * time.Millisecond
-	volumeStep      = 0.05
+	frameInterval = 33 * time.Millisecond // while the visualizer is moving
+	idleInterval  = 200 * time.Millisecond
+	volumeStep    = 0.05
 )
 
 // Audio plays tracks. Use FromPlayer to adapt a *player.Player.
@@ -31,6 +34,8 @@ type Audio interface {
 type Playback interface {
 	Position() time.Duration
 	Buffering() bool
+	SampleRate() int
+	Samples(dst []float64) // the mono samples most recently heard
 	Paused() bool
 	SetPaused(bool)
 	Stop()
@@ -73,6 +78,10 @@ type Model struct {
 	playback Playback     // set exactly when state is statePlaying
 	attempt  int          // identifies the current playback; older messages are stale
 	err      error
+	analyzer *visualizer.Analyzer // set with playback
+	samples  []float64
+	levels   []float64 // visualizer bars, from 0 to 1
+	lastTick time.Time
 	muted    float64 // level to restore on unmute; zero when not muted
 
 	width, height int
@@ -88,6 +97,7 @@ func New(audio Audio, load Loader) Model {
 		ctx:      ctx,
 		cancel:   cancel,
 		audio:    audio,
+		samples:  make([]float64, visualizer.WindowSize),
 		load:     load,
 		keys:     defaultKeys(),
 		help:     help.New(),
@@ -120,11 +130,27 @@ type (
 		attempt int
 		err     error
 	}
-	tickMsg struct{}
+	tickMsg time.Time
 )
 
-func tick() tea.Cmd {
-	return tea.Tick(refreshInterval, func(time.Time) tea.Msg { return tickMsg{} })
+func tick(after time.Duration) tea.Cmd {
+	return tea.Tick(after, func(t time.Time) tea.Msg { return tickMsg(t) })
+}
+
+// animate updates the visualizer and returns the time until the next frame.
+func (m *Model) animate(now time.Time) time.Duration {
+	elapsed := now.Sub(m.lastTick)
+	m.lastTick = now
+	if m.playback == nil {
+		return idleInterval
+	}
+	m.playback.Samples(m.samples)
+	infoWidth, _ := m.layout()
+	m.levels = m.analyzer.Update(m.samples, barCount(infoWidth), elapsed)
+	if m.playback.Paused() && (len(m.levels) == 0 || slices.Max(m.levels) < 0.01) {
+		return idleInterval // the bars have finished falling
+	}
+	return frameInterval
 }
 
 func (m Model) find() tea.Cmd {
@@ -135,7 +161,7 @@ func (m Model) find() tea.Cmd {
 }
 
 func (m Model) Init() tea.Cmd {
-	return tea.Batch(m.find(), tick(), tea.RequestBackgroundColor)
+	return tea.Batch(m.find(), tick(0), tea.RequestBackgroundColor)
 }
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
@@ -145,7 +171,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.BackgroundColorMsg:
 		m.setStyles(defaultStyles(msg.IsDark()))
 	case tickMsg:
-		return m, tick()
+		next := m.animate(time.Time(msg))
+		return m, tick(next)
 
 	case foundMsg:
 		if msg.err != nil {
@@ -164,12 +191,13 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 			return m.fail(msg.err), nil
 		}
 		m.state, m.playback = statePlaying, msg.playback
+		m.analyzer = visualizer.New(msg.playback.SampleRate())
 		return m, func() tea.Msg { return endedMsg{msg.attempt, msg.playback.Wait()} }
 	case endedMsg:
 		if msg.attempt != m.attempt {
 			return m, nil
 		}
-		m.playback = nil
+		m.playback, m.levels = nil, nil
 		if msg.err != nil {
 			return m.fail(msg.err), nil
 		}
@@ -250,7 +278,7 @@ func (m Model) start() (tea.Model, tea.Cmd) {
 func (m *Model) stop() {
 	if m.playback != nil {
 		m.playback.Stop()
-		m.playback = nil
+		m.playback, m.levels = nil, nil
 	}
 }
 
