@@ -21,7 +21,11 @@ const (
 )
 
 func (m Model) View() tea.View {
-	v := tea.NewView(m.render())
+	content, cover := m.render()
+	v := tea.NewView(content)
+	if cover != nil {
+		v.Images = []tea.Image{*cover}
+	}
 	v.AltScreen = true
 	v.WindowTitle = "meowmux"
 	if m.track.Title != "" {
@@ -30,25 +34,38 @@ func (m Model) View() tea.View {
 	return v
 }
 
-func (m Model) render() string {
+// render returns the screen's text, and the cover to draw over it if any.
+func (m Model) render() (string, *tea.Image) {
 	if m.width == 0 || m.height == 0 {
-		return "" // the size is not known yet
+		return "", nil // the size is not known yet
 	}
 	infoWidth, showArt := m.layout()
 	body := lipgloss.NewStyle().Width(infoWidth).Render(m.info(infoWidth))
 	if showArt {
-		body = lipgloss.JoinHorizontal(lipgloss.Center, m.art(), strings.Repeat(" ", gap), body)
+		body = lipgloss.PlaceVertical(artHeight, lipgloss.Center, body)
+		body = lipgloss.JoinHorizontal(lipgloss.Top, m.art(), strings.Repeat(" ", gap), body)
+	}
+
+	// Place the body by hand, because the cover needs its exact position.
+	bodyWidth, bodyHeight := lipgloss.Size(body)
+	mainHeight := max(m.height-1, 1)
+	x, y := max((m.width-bodyWidth)/2, 0), max((mainHeight-bodyHeight)/2, 0)
+	main := lipgloss.NewStyle().Padding(y, 0, 0, x).Render(body)
+	main = lipgloss.Place(m.width, mainHeight, lipgloss.Left, lipgloss.Top, main)
+
+	var cover *tea.Image
+	if showArt && m.cover != nil {
+		cover = &tea.Image{Image: m.cover, X: x + 1, Y: y + 1, Width: artWidth - 2, Height: artHeight - 2}
 	}
 
 	m.help.SetWidth(max(m.width-2, 1))
 	helpLine := lipgloss.PlaceHorizontal(m.width, lipgloss.Center, m.help.View(m.keys))
-	main := lipgloss.Place(m.width, max(m.height-1, 1), lipgloss.Center, lipgloss.Center, body)
 	if m.height < 2 {
 		helpLine = ""
 	}
 	// Cut anything that still does not fit, so a tiny window cannot wrap.
 	return lipgloss.NewStyle().MaxWidth(m.width).MaxHeight(m.height).Render(
-		strings.TrimSuffix(main+"\n"+helpLine, "\n"))
+		strings.TrimSuffix(main+"\n"+helpLine, "\n")), cover
 }
 
 // layout returns the width of the text beside the art, and whether the art fits.
@@ -61,10 +78,14 @@ func (m Model) layout() (infoWidth int, showArt bool) {
 	return max(min(infoWidth, maxInfo), 1), showArt
 }
 
-// art is a placeholder until covers are drawn.
+// art is the frame for the cover, holding a placeholder until it arrives.
 func (m Model) art() string {
+	text := "♪"
+	if m.cover != nil {
+		text = ""
+	}
 	return m.styles.art.Width(artWidth).Height(artHeight).
-		Align(lipgloss.Center, lipgloss.Center).Render("♪")
+		Align(lipgloss.Center, lipgloss.Center).Render(text)
 }
 
 func (m Model) info(width int) string {

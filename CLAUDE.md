@@ -4,7 +4,7 @@ UI would have cover art on the left, title track name, artist and a wave/audio v
 
 Use go, lipgloss, and bubbletea.  Eventually like to support themes for UI but don't need to start there.
 
-v1 targets Linux, with cover art drawn as half-blocks.
+v1 targets Linux, with cover art drawn by Bubble Tea (`tea.Image`): real images where the terminal supports them, half-blocks elsewhere.
 
 Jamendo API terms: non-commercial use only, no disk caching of audio, and every track must show its artist, a Jamendo credit and a link to its Jamendo page. The client ID comes from `JAMENDO_CLIENT_ID` or `~/.config/meowmux/config.toml`; never commit or print it.
 

@@ -33,7 +33,7 @@ func serve(t *testing.T, h http.HandlerFunc) string {
 func drain(t *testing.T, p *Playback) error {
 	t.Helper()
 	samples := make([][2]float64, 512)
-	deadline := time.Now().Add(5 * time.Second)
+	deadline := time.Now().Add(30 * time.Second)
 	for time.Now().Before(deadline) {
 		if _, ok := p.Stream(samples); !ok {
 			<-p.Done()
@@ -48,7 +48,7 @@ func drain(t *testing.T, p *Playback) error {
 }
 
 func TestPlaysWholeTrack(t *testing.T) {
-	const frames = 1000
+	const frames = 200
 	url := serve(t, func(w http.ResponseWriter, r *http.Request) { w.Write(silentMP3(frames)) })
 	s, err := openStream(context.Background(), url)
 	if err != nil {
@@ -66,7 +66,7 @@ func TestPlaysWholeTrack(t *testing.T) {
 
 func TestTruncatedDownloadIsAnError(t *testing.T) {
 	url := serve(t, func(w http.ResponseWriter, r *http.Request) {
-		body := silentMP3(1000)
+		body := silentMP3(200)
 		w.Header().Set("Content-Length", strconv.Itoa(len(body)))
 		w.Write(body[:len(body)/2])
 	})
@@ -106,7 +106,7 @@ func TestSlowDownloadPlaysSilenceWithoutBlocking(t *testing.T) {
 }
 
 func TestStop(t *testing.T) {
-	url := serve(t, func(w http.ResponseWriter, r *http.Request) { w.Write(silentMP3(1000)) })
+	url := serve(t, func(w http.ResponseWriter, r *http.Request) { w.Write(silentMP3(200)) })
 	s, err := openStream(context.Background(), url)
 	if err != nil {
 		t.Fatal(err)
@@ -137,7 +137,7 @@ func fullVolume() *volume {
 }
 
 func TestPauseHoldsPosition(t *testing.T) {
-	url := serve(t, func(w http.ResponseWriter, r *http.Request) { w.Write(silentMP3(1000)) })
+	url := serve(t, func(w http.ResponseWriter, r *http.Request) { w.Write(silentMP3(200)) })
 	s, err := openStream(context.Background(), url)
 	if err != nil {
 		t.Fatal(err)

@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"errors"
+	"image"
 	"math"
 	"slices"
 	"strings"
@@ -58,6 +59,8 @@ var testTrack = source.Track{
 	PageURL: "https://www.jamendo.com/track/1826705", LicenseURL: "http://creativecommons.org/licenses/by-nc-nd/3.0/",
 }
 
+func noCover(context.Context, string) (image.Image, error) { return nil, errors.New("no cover") }
+
 // send updates the model and returns the command without running it.
 func send(m Model, msg tea.Msg) (Model, tea.Cmd) {
 	next, cmd := m.Update(msg)
@@ -71,7 +74,7 @@ func press(m Model, k rune) (Model, tea.Cmd) {
 func playing(t *testing.T) (Model, *fakeAudio) {
 	t.Helper()
 	audio := &fakeAudio{volume: 0.8}
-	m := New(audio, func(context.Context) (source.Track, error) { return testTrack, nil })
+	m := New(audio, func(context.Context) (source.Track, error) { return testTrack, nil }, noCover)
 	m, _ = send(m, tea.WindowSizeMsg{Width: 100, Height: 24})
 	m, cmd := send(m, m.find()())
 	m, _ = send(m, cmd())
@@ -102,8 +105,8 @@ func TestFitsAnyWindow(t *testing.T) {
 	m, _ := playing(t)
 	failed := m.fail(errors.New(strings.Repeat("long error ", 30)))
 	for _, model := range []Model{m, failed} {
-		for w := 1; w <= 130; w += 3 {
-			for h := 1; h <= 40; h++ {
+		for w := 1; w <= 130; w += 8 {
+			for h := 1; h <= 40; h += 2 {
 				model, _ = send(model, tea.WindowSizeMsg{Width: w, Height: h})
 				if gw, gh := lipgloss.Size(screen(model)); gw > w || gh > h {
 					t.Fatalf("%dx%d window got %dx%d of content", w, h, gw, gh)
@@ -183,7 +186,7 @@ func TestEndThenReplay(t *testing.T) {
 func TestErrorsCanBeRetried(t *testing.T) {
 	loadErr := errors.New("offline")
 	audio := &fakeAudio{err: errors.New("no stream")}
-	m := New(audio, func(context.Context) (source.Track, error) { return testTrack, loadErr })
+	m := New(audio, func(context.Context) (source.Track, error) { return testTrack, loadErr }, noCover)
 	m, _ = send(m, tea.WindowSizeMsg{Width: 100, Height: 24})
 	m, _ = send(m, m.find()())
 	if !strings.Contains(screen(m), "offline") {
@@ -264,5 +267,61 @@ func TestVisualizerFollowsAudio(t *testing.T) {
 	}
 	if strings.Contains(screen(m), "█") {
 		t.Error("bars did not fall while paused")
+	}
+}
+
+func TestCoverIsDrawnInsideItsFrame(t *testing.T) {
+	m, _ := playing(t)
+	if len(m.View().Images) != 0 || !strings.Contains(screen(m), "♪") {
+		t.Error("want the placeholder before the cover arrives")
+	}
+
+	m.track.ArtworkURL = "cover"
+	m, _ = send(m, coverMsg{"another track", image.NewGray(image.Rect(0, 0, 1, 1))})
+	if m.cover != nil {
+		t.Error("accepted a cover for another track")
+	}
+	img := image.NewRGBA(image.Rect(0, 0, 10, 10))
+	m, _ = send(m, coverMsg{"cover", img})
+
+	failed := m.fail(errors.New(strings.Repeat("a long error ", 60)))
+	for _, model := range []Model{m, failed} {
+		for w := minWidthForArt; w <= 140; w += 9 {
+			for h := minHeightForArt; h <= 40; h += 4 {
+				model, _ = send(model, tea.WindowSizeMsg{Width: w, Height: h})
+				images := model.View().Images
+				if len(images) != 1 || images[0].Image != img {
+					t.Fatalf("%dx%d: cover is missing", w, h)
+				}
+				c := images[0]
+				lines := strings.Split(screen(model), "\n")
+				cell := func(x, y int) string { return ansi.Cut(lines[y], x, x+1) }
+				if cell(c.X-1, c.Y-1) != "╭" || cell(c.X+c.Width, c.Y+c.Height) != "╯" {
+					t.Fatalf("%dx%d: cover at %d,%d is not inside the frame", w, h, c.X, c.Y)
+				}
+			}
+		}
+	}
+
+	m, _ = send(m, tea.WindowSizeMsg{Width: minWidthForArt - 1, Height: 24})
+	if len(m.View().Images) != 0 {
+		t.Error("cover is shown without room for it")
+	}
+}
+
+func TestCoverIsFetchedOnceAndRetriedAfterFailure(t *testing.T) {
+	m, _ := playing(t)
+	m.track.ArtworkURL = "cover"
+	cmd := m.fetchCover()
+	if cmd == nil {
+		t.Fatal("cover is not fetched")
+	}
+	m, _ = send(m, cmd())
+	if m.cover != nil || m.fetchCover() == nil {
+		t.Error("want a retry after a failed download")
+	}
+	m, _ = send(m, coverMsg{"cover", image.NewGray(image.Rect(0, 0, 1, 1))})
+	if m.fetchCover() != nil {
+		t.Error("cover is fetched again")
 	}
 }

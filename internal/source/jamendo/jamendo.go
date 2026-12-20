@@ -123,7 +123,7 @@ func (c *Client) tracks(ctx context.Context, params url.Values) ([]source.Track,
 	params.Set("client_id", c.clientID)
 	params.Set("format", "json")
 	params.Set("audioformat", "mp32")
-	params.Set("imagesize", "300")
+	params.Set("imagesize", "500") // sharp enough for high-DPI terminals
 	params.Set("include", "musicinfo")
 
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.baseURL+"/tracks/?"+params.Encode(), nil)

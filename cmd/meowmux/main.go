@@ -12,6 +12,7 @@ import (
 
 	tea "charm.land/bubbletea/v2"
 
+	"github.com/zachbonham/meowmux/internal/artwork"
 	"github.com/zachbonham/meowmux/internal/config"
 	"github.com/zachbonham/meowmux/internal/player"
 	"github.com/zachbonham/meowmux/internal/source"
@@ -87,7 +88,7 @@ func play(load ui.Loader, volume float64) error {
 		return fmt.Errorf("open audio: %w", err)
 	}
 	defer p.Close()
-	_, err = tea.NewProgram(ui.New(ui.FromPlayer(p), load)).Run()
+	_, err = tea.NewProgram(ui.New(ui.FromPlayer(p), load, artwork.Fetch)).Run()
 	if errors.Is(err, tea.ErrInterrupted) {
 		return nil
 	}

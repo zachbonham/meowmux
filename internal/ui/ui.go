@@ -3,6 +3,7 @@ package ui
 
 import (
 	"context"
+	"image"
 	"math"
 	"slices"
 	"time"
@@ -54,6 +55,9 @@ func (a playerAudio) Play(ctx context.Context, url string) (Playback, error) {
 	return pb, nil
 }
 
+// CoverFetcher downloads a cover image.
+type CoverFetcher func(ctx context.Context, url string) (image.Image, error)
+
 // Loader finds the track to play.
 type Loader func(context.Context) (source.Track, error)
 
@@ -72,9 +76,11 @@ type Model struct {
 	cancel context.CancelFunc
 	audio  Audio
 	load   Loader
+	fetch  CoverFetcher
 
 	state    state
 	track    source.Track // zero until found
+	cover    image.Image  // nil until downloaded, or if that failed
 	playback Playback     // set exactly when state is statePlaying
 	attempt  int          // identifies the current playback; older messages are stale
 	err      error
@@ -91,7 +97,7 @@ type Model struct {
 	progress      progress.Model
 }
 
-func New(audio Audio, load Loader) Model {
+func New(audio Audio, load Loader, fetch CoverFetcher) Model {
 	ctx, cancel := context.WithCancel(context.Background())
 	m := Model{
 		ctx:      ctx,
@@ -99,6 +105,7 @@ func New(audio Audio, load Loader) Model {
 		audio:    audio,
 		samples:  make([]float64, visualizer.WindowSize),
 		load:     load,
+		fetch:    fetch,
 		keys:     defaultKeys(),
 		help:     help.New(),
 		progress: progress.New(progress.WithoutPercentage(), progress.WithFillCharacters('━', '─')),
@@ -120,6 +127,10 @@ type (
 	foundMsg struct {
 		track source.Track
 		err   error
+	}
+	coverMsg struct {
+		url string
+		img image.Image // nil if the download failed
 	}
 	openedMsg struct {
 		attempt  int
@@ -180,6 +191,11 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		}
 		m.track = msg.track
 		return m.start()
+	case coverMsg:
+		// Without a cover the placeholder stays, so a failure needs no message.
+		if msg.url == m.track.ArtworkURL {
+			m.cover = msg.img
+		}
 	case openedMsg:
 		if msg.attempt != m.attempt {
 			if msg.playback != nil {
@@ -269,9 +285,25 @@ func (m Model) start() (tea.Model, tea.Cmd) {
 	m.attempt++
 	m.state, m.err = stateOpening, nil
 	attempt, url := m.attempt, m.track.StreamURL
-	return m, func() tea.Msg {
+	open := func() tea.Msg {
 		pb, err := m.audio.Play(m.ctx, url)
 		return openedMsg{attempt, pb, err}
+	}
+	return m, tea.Batch(open, m.fetchCover())
+}
+
+// fetchCover returns nil if there is nothing to download.
+func (m Model) fetchCover() tea.Cmd {
+	url := m.track.ArtworkURL
+	if url == "" || m.cover != nil {
+		return nil
+	}
+	return func() tea.Msg {
+		img, err := m.fetch(m.ctx, url)
+		if err != nil {
+			img = nil
+		}
+		return coverMsg{url, img}
 	}
 }
 
