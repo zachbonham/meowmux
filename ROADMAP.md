@@ -25,14 +25,65 @@ Not started, and not in a decided order.
 - [ ] **Likes and playlists:** need Jamendo login (OAuth2) and write access, which Jamendo must approve for the app
 - [ ] **macOS and Windows:** v1 is built and tested on Linux only
 - [ ] **License file:** needed before others can reuse the code
+- [ ] **Sharing without each user registering:** see "Sharing and other services" below
+- [ ] **Audius as a second source:** see below; it plugs in behind `source.Source`
+- [ ] **Focus mode:** endless music made in meowmux itself; see "Focus mode" below
+
+## Focus mode
+
+Music for focus is a tool, not something to listen to closely. Focus mode makes it endlessly inside meowmux: a steady groove in a key and tempo you choose, with no service, account or model needed. Later, a short phrase such as "cosmic stoner beats" picks those settings.
+
+Planned milestones, in order:
+
+- [ ] **F1. Synth engine:** move the prototype into `internal/synth`. It produces sound as it plays instead of rendering a file first. Offline tests check that the volume holds steady, with a loudness range under 2 LU.
+- [ ] **F2. Playing a synth:** the player can play a `beep.Streamer`, not only a URL (`Play` in `internal/player/player.go`), so volume, pause and the visualizer work unchanged.
+- [ ] **F3. Focus screen:** choose a key and progression (C minor is the default) and a tempo, and see what is playing. Jamendo's credit rules don't apply to music we make ourselves.
+- [ ] **F4. Change over time:** slow changes, such as moving between progressions or bringing the lead in and out, so an hour of listening doesn't wear thin. The volume still stays steady.
+- [ ] **F5. Phrase to settings:** try a keyword table first, with an optional small local model (for example through Ollama). Focus mode must work without the model.
+
+**What testing found (December 2026):**
+
+- **AI music generation on this laptop failed.** MusicGen small ran on a GTX 1650 Ti with 4 GB at 0.84× realtime and used 3 GB of video memory. Half precision gave silent (NaN) output. All four clips failed by ear: no beat, harsh guitar, too bright. Larger models don't fit in 4 GB.
+- **A synth written in Go passed.** It renders a minute of audio in about 4 seconds on the CPU. The settings that worked:
+  - 76 BPM
+  - an 8-bar loop of i–♭VII–♭VI (Cm–B♭–A♭ was preferred, Em–D–C also works)
+  - kick, snare on beats 2 and 4, quiet hi-hats
+  - a warm, fuzzy, low-passed bass
+  - a dark pad
+  - a soft lead with a bouncing echo that sounds "almost like a flute"
+- **What listening ruled out:**
+  - Any change in volume. The worst result came when drums or guitar came in after a quiet intro.
+  - Bright or high-pitched sound.
+  - Synth guitar, which sounded mushy.
+- **Where the prototype is:** `~/.cache/meowmux-poc/synth/main.go`, outside the repo and meant to be thrown away. Copy it in when F1 starts, before it is deleted.
+- **Cloud generators** such as Google's Lyria RealTime (streaming music steered by text), ElevenLabs Music and Stable Audio have APIs and sound far more like recordings. They need a key, may cost money and give up working offline. Their terms and prices haven't been checked.
+
+## Sharing and other services
+
+Researched December 2026. Check again before building on any of it.
+
+**Sharing meowmux.** Jamendo has no API for creating client IDs, and its terms allow one account per person and call credentials "strictly personal". Building your own client ID into shared copies may break those terms. Signing users in with Jamendo doesn't help: requests still count against the app's quota, and sign-in needs a client secret a downloaded app can't hide. Until Jamendo agrees otherwise (api@jamendo.com), each user registers their own free ID.
+
+**Services where users sign in and play their own music:**
+
+| Service | Fit for meowmux |
+|---|---|
+| Audius | Best fit. Sign-in needs no secret, the API key is described as safe to ship in apps, and streams are MP3. Sources disagreed on details, so confirm sign-in, limits and terms first. |
+| Navidrome and other Subsonic-compatible servers, Jellyfin | Good fit for people who host their own music; one Subsonic integration covers several servers. |
+| Spotify | Not possible. Third-party apps can only control Spotify's own players, and since February 2026 new apps are capped at five approved Premium users. |
+| SoundCloud | Registering an app needs a paid Artist Pro plan, and not every track can be streamed. |
+| TIDAL | Playback goes through TIDAL's own player kit, with only previews documented for web apps. |
 
 ## Decisions
 
 | Decision | Why |
 |---|---|
 | Jamendo, not Pixabay | Pixabay's API has no music, and its terms prohibit scraping |
+| Release builds don't include our client ID, for now | Jamendo's terms treat client IDs as personal; ask Jamendo before shipping one |
 | Music sources sit behind `source.Source` | Local files or another service can be added without changing the player |
 | Audio and covers stay in memory | Jamendo's terms restrict caching |
 | Cover art uses Bubble Tea's `tea.Image` | It picks real images or half-blocks to suit the terminal, so we maintain neither |
 | We index MP3 frames ourselves (`internal/player/frames.go`) | The MP3 library can only seek once the whole file has downloaded |
 | The bars lag the decoder by 100 ms (`latency` in `internal/player/player.go`) | Audio is decoded that far ahead of being heard |
+| Focus music comes from a synth written in Go, not an AI model | Local MusicGen ran slower than realtime and failed listening tests, larger models don't fit a 4 GB GPU, and a synth keeps the beat and the volume steady by design |
+| Focus music keeps a steady volume, and nothing enters later at a louder level | Changes in volume were the strongest complaint in listening tests |
