@@ -27,9 +27,11 @@ Not started, and not in a decided order.
 - [ ] **License file:** needed before others can reuse the code
 - [ ] **Sharing without each user registering:** see "Sharing and other services" below
 - [ ] **Audius as a second source:** see below; it plugs in behind `source.Source`
-- [ ] **Focus mode:** endless music made in meowmux itself; see "Focus mode" below
+- [ ] **Focus mode (paused):** endless music made in meowmux itself; see "Focus mode" below
 
 ## Focus mode
+
+**Paused in December 2026.** The prototype "mostly works", but even the 10-minute version with changes got boring by about its midpoint. For now meowmux stays with Jamendo. Before picking this up again, decide whether the synth can be made interesting enough. If not, try a cloud generator instead (see the last finding below).
 
 Music for focus is a tool, not something to listen to closely. Focus mode makes it endlessly inside meowmux: a steady groove in a key and tempo you choose, with no service, account or model needed. Later, a short phrase such as "cosmic stoner beats" picks those settings.
 
@@ -60,7 +62,14 @@ Planned milestones, in order:
   - **Qwen2.5 0.5B:** pushed settings to their limits, for example 96 BPM for "sunday coffee", and ignored "no melody". It took about 7 seconds per phrase on the CPU.
   - **Qwen2.5 1.5B:** followed some words, but put almost everything at 84 BPM and chose keys at random. It took about 21 seconds per phrase on the CPU and barely fit on the 4 GB GPU.
   - **Steady across phrases:** clips made from different phrases measured within 0.2 LUFS of each other, so switching phrases doesn't jump the volume either.
-- **Where the prototype is:** `~/.cache/meowmux-poc/synth/main.go`, outside the repo and meant to be thrown away. Copy it in when F1 starts, before it is deleted.
+- **A first test of change over time (F4)** used a 10-minute C minor clip that changes one thing every 16 bars (about 50 seconds), never the same kind of change twice in a row:
+  - **Progression:** it moves between i–♭VII–♭VI, i–♭VI–♭VII and i–iv.
+  - **Riff:** it switches between three variants.
+  - **Beat:** it changes beat.
+  - **Lead:** it brings the lead in or out, fading over 4 bars.
+
+  Leaving the lead out lowered the level by about 0.7 dB, and i–iv raised it about 0.5 dB. A slow leveler on the master (at most ±2 dB, smoothed over about 4 seconds) keeps the whole clip within about 0.9 dB. The prototype renders it about 11 times faster than it plays. Not yet judged by ear.
+- **Where the prototype is:** `~/source/zachbonham/main.go` (the synth) and `~/source/zachbonham/phrase.py` (the keyword table and model comparison), outside the repo. Run the synth with `go run main.go -key C -evolve -seconds 600 -out x.wav`.
 - **Cloud generators** such as Google's Lyria RealTime (streaming music steered by text), ElevenLabs Music and Stable Audio have APIs and sound far more like recordings. They need a key, may cost money and give up working offline. Their terms and prices haven't been checked.
 
 ## Sharing and other services
@@ -92,3 +101,4 @@ Researched December 2026. Check again before building on any of it.
 | The bars lag the decoder by 100 ms (`latency` in `internal/player/player.go`) | Audio is decoded that far ahead of being heard |
 | Focus music comes from a synth written in Go, not an AI model | Local MusicGen ran slower than realtime and failed listening tests, larger models don't fit a 4 GB GPU, and a synth keeps the beat and the volume steady by design |
 | Focus music keeps a steady volume, and nothing enters later at a louder level | Changes in volume were the strongest complaint in listening tests |
+| Focus mode is paused; meowmux stays with Jamendo for now (December 2026) | The synth kept a good groove but got boring within 10 minutes, even with changes every 50 seconds |
