@@ -39,7 +39,7 @@ Planned milestones, in order:
 - [ ] **F2. Playing a synth:** the player can play a `beep.Streamer`, not only a URL (`Play` in `internal/player/player.go`), so volume, pause and the visualizer work unchanged.
 - [ ] **F3. Focus screen:** choose a key and progression (C minor is the default) and a tempo, and see what is playing. Jamendo's credit rules don't apply to music we make ourselves.
 - [ ] **F4. Change over time:** slow changes, such as moving between progressions or bringing the lead in and out, so an hour of listening doesn't wear thin. The volume still stays steady.
-- [ ] **F5. Phrase to settings:** try a keyword table first, with an optional small local model (for example through Ollama). Focus mode must work without the model.
+- [ ] **F5. Phrase to settings:** a keyword table that maps words to key, tempo, drum energy, space, lead on or off, and beat. Testing favored it over small local models (see below). The prototype's beats are groove, halftime, drive and breaks. A shuffle beat was disliked and removed. When only the drums change, the beats sound much alike, so beats alone won't keep long listening from getting repetitive; that's F4's job. Calm phrases shouldn't go below about 72 BPM, because 68 BPM sounded too slow.
 
 **What testing found (December 2026):**
 
@@ -55,6 +55,11 @@ Planned milestones, in order:
   - Any change in volume. The worst result came when drums or guitar came in after a quiet intro.
   - Bright or high-pitched sound.
   - Synth guitar, which sounded mushy.
+- **A keyword table beat small local models at phrase to settings.** Twelve phrases were mapped with each method:
+  - **Keyword table:** gave sensible settings instantly. One rule needed fixing, because "drive" was being read as "fast".
+  - **Qwen2.5 0.5B:** pushed settings to their limits, for example 96 BPM for "sunday coffee", and ignored "no melody". It took about 7 seconds per phrase on the CPU.
+  - **Qwen2.5 1.5B:** followed some words, but put almost everything at 84 BPM and chose keys at random. It took about 21 seconds per phrase on the CPU and barely fit on the 4 GB GPU.
+  - **Steady across phrases:** clips made from different phrases measured within 0.2 LUFS of each other, so switching phrases doesn't jump the volume either.
 - **Where the prototype is:** `~/.cache/meowmux-poc/synth/main.go`, outside the repo and meant to be thrown away. Copy it in when F1 starts, before it is deleted.
 - **Cloud generators** such as Google's Lyria RealTime (streaming music steered by text), ElevenLabs Music and Stable Audio have APIs and sound far more like recordings. They need a key, may cost money and give up working offline. Their terms and prices haven't been checked.
 
