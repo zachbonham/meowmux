@@ -155,7 +155,7 @@ Researched December 2026. Check again before building on any of it.
 | Sign-in asks for read access until A4 needs write | Ask only for what is used |
 | The Audius API key is optional | Requests without one are identified by app name and limited per IP address, which suits personal use; register a key before sharing meowmux widely |
 | Audius requests retry once after a server error | Audius's nodes occasionally fail a request that succeeds straight after |
-| Jamendo stays the default source | Existing setups keep working; change it with `source` in the config file |
+| Audius is the default source (December 2026) | It needs no setup. Jamendo is offered only with a client ID, and `source = "jamendo"` starts with it |
 | Charm's colors are the default theme; Catppuccin, the first colors, stays as a choice (December 2026) | Charm's pink, purple, white and green suit an app built on its tools |
 | `t` changes the theme only until meowmux quits | Saving means writing to the config file, which holds the client ID; set `theme` there to keep one |
 | Cover art uses Bubble Tea's `tea.Image` | It picks real images or half-blocks to suit the terminal, so we maintain neither |

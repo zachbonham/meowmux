@@ -12,11 +12,13 @@ func TestLoad(t *testing.T) {
 		want                       Config
 		wantErr, wantCheckErr      bool
 	}{
-		{name: "file", file: `jamendo_client_id = "from-file"`, want: Config{Source: "jamendo", JamendoClientID: "from-file"}},
-		{name: "theme", file: "jamendo_client_id = \"from-file\"\ntheme = \" ember \"", want: Config{Source: "jamendo", JamendoClientID: "from-file", Theme: "ember"}},
-		{name: "env without file", env: "from-env", want: Config{Source: "jamendo", JamendoClientID: "from-env"}},
-		{name: "env wins", file: `jamendo_client_id = "from-file"`, env: "from-env", want: Config{Source: "jamendo", JamendoClientID: "from-env"}},
-		{name: "missing Jamendo ID", wantCheckErr: true},
+		{name: "file", file: `jamendo_client_id = "from-file"`, want: Config{Source: "audius", JamendoClientID: "from-file"}},
+		{name: "theme", file: "jamendo_client_id = \"from-file\"\ntheme = \" ember \"", want: Config{Source: "audius", JamendoClientID: "from-file", Theme: "ember"}},
+		{name: "env without file", env: "from-env", want: Config{Source: "audius", JamendoClientID: "from-env"}},
+		{name: "env wins", file: `jamendo_client_id = "from-file"`, env: "from-env", want: Config{Source: "audius", JamendoClientID: "from-env"}},
+		{name: "nothing set up", want: Config{Source: "audius"}},
+		{name: "jamendo chosen", file: "source = \"jamendo\"\njamendo_client_id = \"id\"", want: Config{Source: "jamendo", JamendoClientID: "id"}},
+		{name: "jamendo chosen without ID", file: `source = "jamendo"`, wantCheckErr: true},
 		{name: "audius needs no key", file: `source = " Audius "`, want: Config{Source: "audius"}},
 		{name: "audius key", file: "source = \"audius\"\naudius_api_key = \"k1\"", audiusEnv: "k2", want: Config{Source: "audius", AudiusAPIKey: "k2"}},
 		{name: "unknown source", file: `source = "spotify"`, env: "x", wantCheckErr: true},
