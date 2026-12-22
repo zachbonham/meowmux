@@ -14,8 +14,7 @@ import (
 )
 
 const (
-	artWidth  = 26 // including the border; about square, as cells are 1:2
-	artHeight = 13
+	artHeight = 13 // including the border; artWidth works out the width
 	gap       = 3
 	maxInfo   = 72
 	// The smallest window that has room for the credit and the search screen.
@@ -70,7 +69,7 @@ func (m Model) render() (string, *tea.Image) {
 
 	var cover *tea.Image
 	if showArt && m.cover != nil {
-		cover = &tea.Image{Image: m.cover, X: x + 1, Y: y + 1, Width: artWidth - 2, Height: artHeight - 2}
+		cover = &tea.Image{Image: m.cover, X: x + 1, Y: y + 1, Width: m.artWidth() - 2, Height: artHeight - 2}
 	}
 
 	m.help.SetWidth(max(m.width-2, 1))
@@ -88,9 +87,22 @@ func (m Model) layout() (infoWidth int, showArt bool) {
 	showArt = m.width >= minWidthForArt && m.height >= minHeightForArt
 	infoWidth = m.width - 2
 	if showArt {
-		infoWidth -= artWidth + gap
+		infoWidth -= m.artWidth() + gap
 	}
 	return max(min(infoWidth, maxInfo), 1), showArt
+}
+
+// artWidth is the width of the cover's frame, border included. Inside it is
+// as wide as it is tall on screen, so that a square cover fills it: Bubble Tea
+// centers a picture only to the nearest cell, leaving any spare on the right.
+func (m Model) artWidth() int {
+	cw, ch := m.cellWidth, m.cellHeight
+	if cw <= 0 || ch <= 0 {
+		cw, ch = 10, 20 // what Bubble Tea assumes when the terminal doesn't say
+	}
+	rows := artHeight - 2
+	cols := (rows*ch + cw/2) / cw
+	return min(max(cols, rows), 3*rows) + 2
 }
 
 // art is the frame for the cover, holding a placeholder until it arrives.
@@ -99,7 +111,7 @@ func (m Model) art() string {
 	if m.cover != nil {
 		text = ""
 	}
-	return m.styles.art.Width(artWidth).Height(artHeight).
+	return m.styles.art.Width(m.artWidth()).Height(artHeight).
 		Align(lipgloss.Center, lipgloss.Center).Render(text)
 }
 
