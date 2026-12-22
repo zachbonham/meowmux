@@ -8,11 +8,13 @@ import (
 	"time"
 
 	"github.com/zachbonham/meowmux/internal/config"
+	"github.com/zachbonham/meowmux/internal/source"
+	"github.com/zachbonham/meowmux/internal/source/audius"
 	"github.com/zachbonham/meowmux/internal/source/jamendo"
 )
 
 // TestLiveFullTrack checks that Jamendo serves whole tracks, not previews.
-// It needs a network and client ID: MEOWMUX_LIVE=1 go test ./internal/player
+// It needs a network and, for Jamendo, a client ID: MEOWMUX_LIVE=1 go test ./internal/player
 func TestLiveFullTrack(t *testing.T) {
 	if os.Getenv("MEOWMUX_LIVE") == "" {
 		t.Skip("set MEOWMUX_LIVE=1 to run")
@@ -21,9 +23,26 @@ func TestLiveFullTrack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Run("jamendo", func(t *testing.T) {
+		if cfg.JamendoClientID == "" {
+			t.Skip("no Jamendo client ID")
+		}
+		liveFullTrack(t, func(ctx context.Context) (source.Track, error) {
+			return jamendo.New(cfg.JamendoClientID).Track(ctx, jamendo.DefaultTrackID)
+		})
+	})
+	t.Run("audius", func(t *testing.T) {
+		liveFullTrack(t, func(ctx context.Context) (source.Track, error) {
+			// "Exoculo" by Siding Spring: 320 kbps at 48 kHz, with an ID3v2.4 tag.
+			return audius.New(cfg.AudiusAPIKey).Track(ctx, "NYy64kQ")
+		})
+	})
+}
+
+func liveFullTrack(t *testing.T, get func(context.Context) (source.Track, error)) {
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	track, err := jamendo.New(cfg.JamendoClientID).Track(ctx, jamendo.DefaultTrackID)
+	track, err := get(ctx)
 	if err != nil {
 		t.Fatal(err)
 	}

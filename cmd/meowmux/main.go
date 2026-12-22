@@ -1,4 +1,4 @@
-// Command meowmux is a terminal music player for Jamendo.
+// Command meowmux is a terminal music player for Jamendo and Audius.
 package main
 
 import (
@@ -16,6 +16,7 @@ import (
 	"github.com/zachbonham/meowmux/internal/config"
 	"github.com/zachbonham/meowmux/internal/player"
 	"github.com/zachbonham/meowmux/internal/source"
+	"github.com/zachbonham/meowmux/internal/source/audius"
 	"github.com/zachbonham/meowmux/internal/source/jamendo"
 	"github.com/zachbonham/meowmux/internal/ui"
 )
@@ -32,12 +33,15 @@ func run() error {
 	flag.StringVar(&q.Title, "title", "", "search by title")
 	flag.StringVar(&q.Artist, "artist", "", "search by artist")
 	flag.StringVar(&q.Genre, "genre", "", "search by genre")
+	srcName := flag.String("source", "", "music service: "+strings.Join(config.Sources, ", ")+" (default from config, else "+config.Sources[0]+")")
 	list := flag.Bool("list", false, "list results without playing")
 	volume := flag.Int("volume", 80, "volume from 0 to 100")
 	theme := flag.String("theme", "", "colors: "+strings.Join(ui.ThemeNames(), ", ")+" (default from config, else "+ui.DefaultTheme+")")
 	flag.Usage = func() {
-		fmt.Fprintln(flag.CommandLine.Output(), "usage: meowmux [flags] [search text]\n\nWith no search, plays the default track.")
+		out := flag.CommandLine.Output()
+		fmt.Fprintln(out, "usage: meowmux [flags] [search text]\n\nWith no search, plays a default track from Jamendo, or this week's trending tracks from Audius.\n\nflags:")
 		flag.PrintDefaults()
+		fmt.Fprintf(out, "\nAudius's API Terms: %s\nAudius's Privacy Policy: %s\n", audius.TermsURL, audius.PrivacyURL)
 	}
 	flag.Parse()
 	q.Text = strings.Join(flag.Args(), " ")
@@ -52,12 +56,18 @@ func run() error {
 	if *theme != "" {
 		cfg.Theme = *theme
 	}
+	if *srcName != "" {
+		cfg.Source = *srcName
+	}
+	if err := cfg.Check(); err != nil {
+		return err
+	}
 	if cfg.Theme != "" && !ui.HasTheme(cfg.Theme) {
 		return fmt.Errorf("unknown theme %q: choose one of %s", cfg.Theme, strings.Join(ui.ThemeNames(), ", "))
 	}
-	src := jamendo.New(cfg.JamendoClientID)
+	src, start := open(cfg)
 	if *list {
-		tracks, err := find(context.Background(), src, q)
+		tracks, err := find(context.Background(), src, start, q)
 		if err != nil {
 			return err
 		}
@@ -67,20 +77,38 @@ func run() error {
 		return nil
 	}
 	return play(ui.Options{
-		Load:   func(ctx context.Context) ([]source.Track, error) { return find(ctx, src, q) },
+		Load:   func(ctx context.Context) ([]source.Track, error) { return find(ctx, src, start, q) },
 		Search: src.Search,
 		Cover:  artwork.Fetch,
 		Theme:  cfg.Theme,
 	}, float64(*volume)/100)
 }
 
-// find returns at least one track, or an error.
-func find(ctx context.Context, src source.Source, q source.Query) ([]source.Track, error) {
-	if q == (source.Query{}) {
-		t, err := src.Track(ctx, jamendo.DefaultTrackID)
+// starter loads what to play when there is no search.
+type starter func(context.Context) ([]source.Track, error)
+
+// open returns the configured source and what it plays with no search.
+func open(cfg config.Config) (source.Source, starter) {
+	if cfg.Source == "audius" {
+		a := audius.New(cfg.AudiusAPIKey)
+		return a, func(ctx context.Context) ([]source.Track, error) { return a.Trending(ctx, "") }
+	}
+	j := jamendo.New(cfg.JamendoClientID)
+	return j, func(ctx context.Context) ([]source.Track, error) {
+		t, err := j.Track(ctx, jamendo.DefaultTrackID)
 		return []source.Track{t}, err
 	}
-	tracks, err := src.Search(ctx, q)
+}
+
+// find returns at least one track, or an error.
+func find(ctx context.Context, src source.Source, start starter, q source.Query) ([]source.Track, error) {
+	var tracks []source.Track
+	var err error
+	if q == (source.Query{}) {
+		tracks, err = start(ctx)
+	} else {
+		tracks, err = src.Search(ctx, q)
+	}
 	if err == nil && len(tracks) == 0 {
 		err = errors.New("no tracks found")
 	}

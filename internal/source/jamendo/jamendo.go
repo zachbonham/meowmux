@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"html"
 	"net/http"
 	"net/url"
 	"strconv"
@@ -15,6 +14,7 @@ import (
 	"unicode"
 
 	"github.com/zachbonham/meowmux/internal/source"
+	"github.com/zachbonham/meowmux/internal/version"
 )
 
 // DefaultTrackID is "Inside the Nebula" by PeerGynt Lobogris, an instrumental
@@ -142,6 +142,7 @@ func (c *Client) tracks(ctx context.Context, params url.Values) ([]source.Track,
 	if err != nil {
 		return nil, errors.New("jamendo: invalid request URL")
 	}
+	req.Header.Set("User-Agent", version.UserAgent)
 	res, err := c.http.Do(req)
 	if err != nil {
 		// url.Error prints the full URL, which contains the client ID.
@@ -165,39 +166,46 @@ func (c *Client) tracks(ctx context.Context, params url.Values) ([]source.Track,
 	}
 	// Jamendo reports failures such as a bad client ID with HTTP 200.
 	if body.Headers.Status != "success" {
-		return nil, &APIError{Code: body.Headers.Code, Message: clean(body.Headers.ErrorMessage)}
+		return nil, &APIError{Code: body.Headers.Code, Message: source.Clean(body.Headers.ErrorMessage)}
 	}
 
 	tracks := make([]source.Track, 0, len(body.Results))
 	for _, r := range body.Results {
 		genres := make([]string, len(r.MusicInfo.Tags.Genres))
 		for i, g := range r.MusicInfo.Tags.Genres {
-			genres[i] = clean(g)
+			genres[i] = source.Clean(g)
 		}
 		tracks = append(tracks, source.Track{
-			ID:         clean(r.ID),
-			Title:      clean(r.Name),
-			Artist:     clean(r.ArtistName),
-			Album:      clean(r.AlbumName),
+			ID:         source.Clean(r.ID),
+			Title:      source.Clean(r.Name),
+			Artist:     source.Clean(r.ArtistName),
+			Album:      source.Clean(r.AlbumName),
 			Genres:     genres,
 			Duration:   time.Duration(r.Duration) * time.Second,
 			StreamURL:  r.Audio,
 			ArtworkURL: r.Image,
-			PageURL:    clean(r.ShareURL),
-			LicenseURL: clean(r.LicenseURL),
+			PageURL:    source.Clean(r.ShareURL),
+			License:    licenseName(source.Clean(r.LicenseURL)),
+			LicenseURL: source.Clean(r.LicenseURL),
 			Provider:   "Jamendo",
 		})
 	}
 	return tracks, nil
 }
 
-// clean decodes HTML entities and drops control characters, so that uploaded
-// metadata cannot send escape sequences to the terminal.
-func clean(s string) string {
-	return strings.TrimSpace(strings.Map(func(r rune) rune {
-		if unicode.IsControl(r) {
-			return -1
+// licenseName shortens a Creative Commons URL, such as
+// http://creativecommons.org/licenses/by-nc/3.0/, to "CC BY-NC 3.0".
+func licenseName(url string) string {
+	_, path, ok := strings.Cut(url, "creativecommons.org/")
+	parts := strings.Split(strings.Trim(path, "/"), "/")
+	if !ok || len(parts) < 3 {
+		return url
+	}
+	if parts[0] == "publicdomain" {
+		if parts[1] == "zero" {
+			return "CC0 " + parts[2]
 		}
-		return r
-	}, html.UnescapeString(s)))
+		return "Public domain"
+	}
+	return "CC " + strings.ToUpper(parts[1]) + " " + parts[2]
 }
