@@ -1,3 +1,5 @@
+Set Shell zsh
+Sleep 500ms
 Type "go run ./cmd/meowmux"
 Enter
 Escape
@@ -6,6 +8,7 @@ Escape
 Type "[?2027;2$y"
 Escape
 Type "[?1u"
+Sleep 500ms
 Escape
 Type "_Gi=7577;OK"
 Escape
@@ -20,24 +23,28 @@ Escape
 Type "[4;546;790t"
 Escape
 Type "[?62;22;52c"
-Sleep 3s
+Sleep 3.5s
 Type "t"
 Sleep 1s
-Type "tt"
-Sleep 1.5s
+Type "t"
+Sleep 2s
+Type "n"
+Sleep 2.5s
+Type "n"
+Sleep 2.5s
 Type "/"
-Sleep 1.5s
+Sleep 500ms
 Type "dubstep"
-Sleep 1.5s
-Down 4
 Enter
-Sleep 3s
-Type "a"
-Sleep 3s
-Escape
-Sleep 3s
+Sleep 1s
+Down 8
+Enter
+Sleep 4.5s
+Type "t"
+Sleep 500ms
+Type "n"
+Sleep 3.5s
 Type "n"
 Sleep 3s
-Type "q"
 
 Output demo2.gif

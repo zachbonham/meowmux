@@ -1,8 +1,12 @@
-<p align="center"><img src="meowmux.jpg" alt="meowmux: a cat in sunglasses and headphones"></p>
+<p align="center"><img src="meowmux-equalizer.jpg" alt="meowmux: a cat in sunglasses and headphones"></p>
 
 # meowmux
 
-A terminal music player for free music from [Jamendo](https://www.jamendo.com) and [Audius](https://audius.co), with cover art and a live visualizer.
+A terminal music player for free music from [Audius](https://audius.co) and [Jamendo](https://www.jamendo.com), with cover art and a live visualizer.
+
+![meowmux screenshot](./screenshot.jpg)
+
+This gif shows real interactions with meowumx controls - the cover art doesn't render correctly in the gif.  The actual experience should mirror the screenshot.
 
 
 ![meowmux demo](./demo.gif)
