@@ -2,7 +2,7 @@
 
 What changed in meowmux, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-meowmux has no releases yet. Until it does, changes are grouped by the day they reached `main`, and new ones collect under "Unreleased". Releases will be named by date; see "Releases" in [ROADMAP.md](ROADMAP.md).
+meowmux has no releases yet. Until it does, changes are grouped by the day they reached `main`, and new ones collect under "Unreleased". Releases will follow [semantic versioning](https://semver.org), starting at 1.0.0; see "Releases" in [ROADMAP.md](ROADMAP.md).
 
 ## Unreleased
 
