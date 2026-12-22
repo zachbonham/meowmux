@@ -17,7 +17,7 @@ Still to check by eye and ear in a real terminal, as testing used an emulated on
 - [x] Cover art is sharp in Ghostty
 - [x] Bars keep time with the music
 - [x] Seeking and skipping sound clean
-- [ ] Each theme reads well on light and dark backgrounds
+- [x] Each theme reads well on light and dark backgrounds
 
 ## Later
 
