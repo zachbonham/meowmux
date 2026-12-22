@@ -127,18 +127,19 @@ Three documents apply: the [API Terms](https://audius.co/documents/ApiTerms.pdf)
 
 Planned December 2026. Until there are releases, people build meowmux from source, and [CHANGELOG.md](CHANGELOG.md) groups changes by the day they reached `main`.
 
-**Versions are named by date**, as people run the newest meowmux rather than build on its code. The version shows in `meowmux -version` and in the User-Agent, as `meowmux/<version>`; builds that aren't releases say `dev`.
+**Versions follow [semantic versioning](https://semver.org), starting at `v1.0.0`**, as v1 is feature complete. Likes and playlists, Windows and macOS are features added later. For an app with no code others build on:
 
-**`go install` limits the tags.** Go reads any `vX.Y.Z` tag as a semantic version, and a major version of 2 or more would need the module path to end in `/v2026`. So the date can't be the major version (`v2026.12.22`), and the tag has to start with `v0.` or `v1.` instead. Choose before the first tag:
+- a **minor** release (1.1.0) adds features;
+- a **patch** release (1.1.1) only fixes things;
+- a **major** release (2.0.0) is kept for a big moment, and would need the module path to end in `/v2` for `go install`.
 
-- **`v0.YYYYMMDD.N`**, for example `v0.20261222.0`. `v0` says the program makes no compatibility promise, which suits an app. `N` counts releases on the same day, from 0.
-- **`v1.YYYYMMDD.N`**, the same with `v1`, if `v0` reads as unfinished.
+Each release's date is in its changelog heading, such as `## [1.0.0] - 2026-12-23`. The version shows in `meowmux -version` and in the User-Agent, as `meowmux/1.0.0`; builds that aren't releases say `dev`.
 
 Planned milestones, in order:
 
 - [x] **R0. Changelog:** `CHANGELOG.md`, in the Keep a Changelog format. Each change adds its user-facing lines under "Unreleased", and a release renames that section to its version.
-- [ ] **R1. Versions:** choose the tag form above. `internal/version` gets a `Version` that release builds set with `-ldflags "-X …"`, and that `go install` builds read from `runtime/debug.ReadBuildInfo`; otherwise it's `dev`. Add `-version`, and send `meowmux/<version>` as the User-Agent.
-- [ ] **R2. `go install`:** tag the first release, and document `go install github.com/zachbonham/meowmux/cmd/meowmux@latest` in the README, with what Linux needs for sound.
+- [ ] **R1. Versions:** `internal/version` gets a `Version` that release builds set with `-ldflags "-X …"`, and that `go install` builds read from `runtime/debug.ReadBuildInfo`; otherwise it's `dev`. Add `-version`, and send `meowmux/<version>` as the User-Agent.
+- [ ] **R2. `go install`:** tag `v1.0.0`, turning "Unreleased" in the changelog into `[1.0.0]`, and document `go install github.com/zachbonham/meowmux/cmd/meowmux@latest` in the README, with what Linux needs for sound.
 - [ ] **R3. Release builds:** a GitHub Actions workflow runs GoReleaser on each tag, building binaries and a GitHub release whose notes come from the changelog.
 - [ ] **R4. Scoop:** a Scoop bucket for Windows users that GoReleaser updates on each release. Needs meowmux to work on Windows first; see "macOS and Windows" under "Later".
 
@@ -179,7 +180,7 @@ Researched December 2026. Check again before building on any of it.
 | Charm's colors are the default theme; Catppuccin, the first colors, stays as a choice (December 2026) | Charm's pink, purple, white and green suit an app built on its tools |
 | `t` changes the theme only until meowmux quits | Saving means writing to the config file, which holds the client ID; set `theme` there to keep one |
 | Cover art uses Bubble Tea's `tea.Image` | It picks real images or half-blocks to suit the terminal, so we maintain neither |
-| Versions are named by date, with tags `go install` accepts (December 2026) | People run the newest build; a date says how recent it is. See "Releases" |
+| Semantic versions, starting at `v1.0.0` (December 2026) | Every tool expects them, including `go install`, GoReleaser and Scoop, and they stay short; date tags that `go install` accepts read like `v1.20261222.0`. The changelog gives each release's date |
 | `CHANGELOG.md` records user-facing changes (December 2026) | Testers, and Zach, can see what changed without reading commits |
 | MIT license (December 2026) | Lets others reuse the code freely, and suits a hobby project |
 | We index MP3 frames ourselves (`internal/player/frames.go`) | The MP3 library can only seek once the whole file has downloaded |
