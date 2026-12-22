@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#1a1445"/>
+    <stop offset="0.55" stop-color="#120d33"/>
+    <stop offset="1" stop-color="#2a0f4a"/>
+  </linearGradient>
+  <radialGradient id="moon" cx="0.4" cy="0.4" r="0.6">
+    <stop offset="0" stop-color="#f4f2ff"/>
+    <stop offset="1" stop-color="#9fa6e8"/>
+  </radialGradient>
+  <linearGradient id="warm" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#5ff3ff"/>
+    <stop offset="1" stop-color="#ffa733"/>
+  </linearGradient>
+  <linearGradient id="bars" x1="0" y1="1" x2="0" y2="0">
+    <stop offset="0" stop-color="#b26bff"/>
+    <stop offset="0.6" stop-color="#5ff3ff"/>
+    <stop offset="1" stop-color="#ffa733"/>
+  </linearGradient>
+  <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="14" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <filter id="softglow" x="-30%" y="-30%" width="160%" height="160%">
+    <feGaussianBlur stdDeviation="6" result="b"/>
+    <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <clipPath id="tile"><rect width="1024" height="1024" rx="224"/></clipPath>
+</defs>
+<g clip-path="url(#tile)"><rect width="1024" height="1024" rx="224" fill="url(#bg)"/><g filter="url(#softglow)"><rect x="298.0" y="665" width="44" height="80" rx="22.0" fill="url(#bars)"/><rect x="362.0" y="595" width="44" height="150" rx="22.0" fill="url(#bars)"/><rect x="426.0" y="530" width="44" height="215" rx="22.0" fill="url(#bars)"/><rect x="490.0" y="495" width="44" height="250" rx="22.0" fill="url(#bars)"/><rect x="554.0" y="530" width="44" height="215" rx="22.0" fill="url(#bars)"/><rect x="618.0" y="595" width="44" height="150" rx="22.0" fill="url(#bars)"/><rect x="682.0" y="665" width="44" height="80" rx="22.0" fill="url(#bars)"/></g><g filter="url(#glow)" fill="none" stroke="#5ff3ff" stroke-width="38" stroke-linejoin="round"><path d="M262 430 L238 214 Q234 178 266 196 L402 290 Q512 262 622 290 L758 196 Q790 178 786 214 L762 430 C814 495 832 560 832 622 C832 792 690 872 512 872 C334 872 192 792 192 622 C192 560 210 495 262 430 Z"/></g></g></svg>
