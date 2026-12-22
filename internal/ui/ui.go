@@ -125,6 +125,9 @@ type Model struct {
 	account       accountBox
 	help          help.Model
 	progress      progress.Model
+
+	// The size of a cell in pixels, once the terminal tells; see artWidth.
+	cellWidth, cellHeight int
 }
 
 func New(o Options) Model {
@@ -218,13 +221,15 @@ func (m Model) find() tea.Cmd {
 }
 
 func (m Model) Init() tea.Cmd {
-	return tea.Batch(m.find(), tick(0), tea.RequestBackgroundColor)
+	return tea.Batch(m.find(), tick(0), tea.RequestBackgroundColor, tea.RequestImageSupport)
 }
 
 func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
+	case tea.ImageSupportMsg:
+		m.cellWidth, m.cellHeight = msg.CellWidth, msg.CellHeight
 	case tea.BackgroundColorMsg:
 		m.dark = msg.IsDark()
 		m.applyTheme()

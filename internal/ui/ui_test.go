@@ -332,6 +332,21 @@ func TestCoverIsDrawnInsideItsFrame(t *testing.T) {
 		}
 	}
 
+	// The box is square on screen, so the picture fills it, whatever the
+	// shape of the terminal's cells.
+	for _, cell := range [][2]int{{10, 20}, {10, 21}, {9, 22}, {8, 16}, {12, 20}} {
+		m, _ := send(m, tea.ImageSupportMsg{CellWidth: cell[0], CellHeight: cell[1]})
+		c := m.View().Images[0]
+		lines := strings.Split(screen(m), "\n")
+		if ansi.Cut(lines[c.Y-1], c.X+c.Width, c.X+c.Width+1) != "╮" {
+			t.Errorf("%dx%d cells: frame is not %d columns wide inside", cell[0], cell[1], c.Width)
+		}
+		w, h := c.Width*cell[0], c.Height*cell[1]
+		if d := w - h; 2*max(d, -d) > cell[0] {
+			t.Errorf("%dx%d cells: box is %dx%d pixels, want square", cell[0], cell[1], w, h)
+		}
+	}
+
 	m, _ = send(m, tea.WindowSizeMsg{Width: minWidthForArt - 1, Height: 24})
 	if len(m.View().Images) != 0 {
 		t.Error("cover is shown without room for it")
