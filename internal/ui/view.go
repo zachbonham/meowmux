@@ -14,15 +14,21 @@ import (
 )
 
 const (
-	artHeight = 13 // including the border; artWidth works out the width
-	gap       = 3
-	maxInfo   = 72
+	// The cover's frame, border included, takes this share of the window's
+	// height, but at least minArtHeight rows. artWidth works out its width.
+	artShare     = 0.6
+	minArtHeight = 13
+	gap          = 3
+	// The text beside the cover is at most maxInfo wide for the smallest
+	// cover, and wider in step with a bigger one. It gets at least minInfo.
+	maxInfo = 72
+	minInfo = 33
 	// The smallest window that has room for the credit and the search screen.
 	minWidth  = 30
 	minHeight = 7
 	// Below this width or height the art is dropped to make room for text.
 	minWidthForArt  = 64
-	minHeightForArt = artHeight + 2
+	minHeightForArt = minArtHeight + 2
 )
 
 func (m Model) View() tea.View {
@@ -53,12 +59,12 @@ func (m Model) render() (string, *tea.Image) {
 	if m.search.open {
 		return m.fit(m.renderSearch()), nil
 	}
-	infoWidth, showArt := m.layout()
+	l := m.layout()
 	mainHeight := m.height - 1 // the last line is for help
-	body := lipgloss.NewStyle().Width(infoWidth).Render(m.info(infoWidth, mainHeight))
-	if showArt {
-		body = lipgloss.PlaceVertical(artHeight, lipgloss.Center, body)
-		body = lipgloss.JoinHorizontal(lipgloss.Top, m.art(), strings.Repeat(" ", gap), body)
+	body := lipgloss.NewStyle().Width(l.infoWidth).Render(m.info(l, mainHeight))
+	if l.showArt {
+		body = lipgloss.PlaceVertical(l.artHeight, lipgloss.Center, body)
+		body = lipgloss.JoinHorizontal(lipgloss.Top, m.art(l), strings.Repeat(" ", gap), body)
 	}
 
 	// Place the body by hand, because the cover needs its exact position.
@@ -68,8 +74,8 @@ func (m Model) render() (string, *tea.Image) {
 	main = lipgloss.Place(m.width, mainHeight, lipgloss.Left, lipgloss.Top, main)
 
 	var cover *tea.Image
-	if showArt && m.cover != nil {
-		cover = &tea.Image{Image: m.cover, X: x + 1, Y: y + 1, Width: m.artWidth() - 2, Height: artHeight - 2}
+	if l.showArt && m.cover != nil {
+		cover = &tea.Image{Image: m.cover, X: x + 1, Y: y + 1, Width: l.artWidth - 2, Height: l.artHeight - 2}
 	}
 
 	m.help.SetWidth(max(m.width-2, 1))
@@ -82,42 +88,63 @@ func (m Model) fit(s string) string {
 	return lipgloss.NewStyle().MaxWidth(m.width).MaxHeight(m.height).Render(s)
 }
 
-// layout returns the width of the text beside the art, and whether the art fits.
-func (m Model) layout() (infoWidth int, showArt bool) {
-	showArt = m.width >= minWidthForArt && m.height >= minHeightForArt
-	infoWidth = m.width - 2
-	if showArt {
-		infoWidth -= m.artWidth() + gap
+// layout is the size of the player screen's parts, which grow with the window.
+type layout struct {
+	showArt             bool
+	artWidth, artHeight int // the cover's frame, border included
+	infoWidth           int // the text beside the cover
+	barRows             int // the most rows the visualizer may take
+}
+
+func (m Model) layout() layout {
+	l := layout{artHeight: minArtHeight}
+	l.showArt = m.width >= minWidthForArt && m.height >= minHeightForArt
+	if l.showArt {
+		// The help line is not part of the window's height here.
+		h := max(int(float64(m.height-1)*artShare), minArtHeight)
+		for h > minArtHeight && m.artWidth(h)+gap+minInfo > m.width-2 {
+			h-- // too wide for the window: keep room for the text
+		}
+		l.artHeight, l.artWidth = h, m.artWidth(h)
 	}
-	return max(min(infoWidth, maxInfo), 1), showArt
+	l.infoWidth = m.width - 2
+	if l.showArt {
+		l.infoWidth -= l.artWidth + gap
+	}
+	l.infoWidth = max(min(l.infoWidth, maxInfo*l.artHeight/minArtHeight), 1)
+	// The visualizer takes the rows the bigger cover adds, so the text beside
+	// it stays as tall as the cover.
+	l.barRows = barRows + l.artHeight - minArtHeight
+	return l
 }
 
 // artWidth is the width of the cover's frame, border included. Inside it is
 // as wide as it is tall on screen, so that a square cover fills it: Bubble Tea
 // centers a picture only to the nearest cell, leaving any spare on the right.
-func (m Model) artWidth() int {
+func (m Model) artWidth(height int) int {
 	cw, ch := m.cellWidth, m.cellHeight
 	if cw <= 0 || ch <= 0 {
 		cw, ch = 10, 20 // what Bubble Tea assumes when the terminal doesn't say
 	}
-	rows := artHeight - 2
+	rows := height - 2
 	cols := (rows*ch + cw/2) / cw
 	return min(max(cols, rows), 3*rows) + 2
 }
 
 // art is the frame for the cover, holding a placeholder until it arrives.
-func (m Model) art() string {
+func (m Model) art(l layout) string {
 	text := "♪"
 	if m.cover != nil {
 		text = ""
 	}
-	return m.styles.art.Width(m.artWidth()).Height(artHeight).
+	return m.styles.art.Width(l.artWidth).Height(l.artHeight).
 		Align(lipgloss.Center, lipgloss.Center).Render(text)
 }
 
 // info renders the track details in at most the given number of lines. When
 // short of room it drops the least important ones, but never the credit.
-func (m Model) info(width, height int) string {
+func (m Model) info(l layout, height int) string {
+	width := l.infoWidth
 	line := func(s lipgloss.Style, text string) string {
 		return s.Render(ansi.Truncate(text, width, "…"))
 	}
@@ -155,7 +182,7 @@ func (m Model) info(width, height int) string {
 	gapAboveBars := take(1)
 	showGenres := len(t.Genres) > 0 && take(1)
 	gapAboveCredit := take(1)
-	rows := min(spare, barRows)
+	rows := min(spare, l.barRows)
 	if rows < minBarRows || m.state == stateFailed {
 		rows = 0
 	}
@@ -188,8 +215,9 @@ func (m Model) visualizer(width, rows int) []string {
 		levels = make([]float64, n) // nothing playing, or just resized
 	}
 	lines := renderBars(levels, rows)
+	colors := lipgloss.Blend1D(rows, m.styles.barsLow, m.styles.barsHigh)
 	for i := range lines {
-		lines[i] = lipgloss.NewStyle().Foreground(m.styles.bars[rows-1-i]).Render(lines[i])
+		lines[i] = lipgloss.NewStyle().Foreground(colors[rows-1-i]).Render(lines[i])
 	}
 	return lines
 }

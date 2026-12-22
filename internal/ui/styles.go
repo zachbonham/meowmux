@@ -16,7 +16,8 @@ type styles struct {
 	err      lipgloss.Style
 	selected lipgloss.Style
 	helpKey  lipgloss.Style
-	bars     []color.Color // visualizer rows, bottom to top
+	barsLow  color.Color // the visualizer's bottom row; it blends to barsHigh at the top
+	barsHigh color.Color
 	progress color.Color
 	track    color.Color
 }
@@ -136,7 +137,8 @@ func (p palette) styles(dark bool) styles {
 		err:      lipgloss.NewStyle().Foreground(c(p.err)),
 		selected: lipgloss.NewStyle().Bold(true).Background(c(p.accent)).Foreground(c(p.onAccent)),
 		helpKey:  lipgloss.NewStyle().Foreground(c(p.helpKey)),
-		bars:     lipgloss.Blend1D(barRows, c(p.barsLow), c(p.barsHigh)),
+		barsLow:  c(p.barsLow),
+		barsHigh: c(p.barsHigh),
 		progress: c(p.progress),
 		track:    c(p.track),
 	}

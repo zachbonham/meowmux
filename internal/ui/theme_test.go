@@ -9,10 +9,7 @@ func TestThemesAreComplete(t *testing.T) {
 	for _, th := range themes {
 		for _, dark := range []bool{false, true} {
 			s := th.p.styles(dark)
-			if len(s.bars) != barRows {
-				t.Errorf("%s dark=%v: %d bar colors, want %d", th.Name, dark, len(s.bars), barRows)
-			}
-			for name, c := range map[string]color.Color{"progress": s.progress, "track": s.track} {
+			for name, c := range map[string]color.Color{"progress": s.progress, "track": s.track, "barsLow": s.barsLow, "barsHigh": s.barsHigh} {
 				if _, _, _, a := c.RGBA(); a == 0 {
 					t.Errorf("%s dark=%v: %s color is unset", th.Name, dark, name)
 				}
