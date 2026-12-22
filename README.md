@@ -6,7 +6,7 @@ A terminal music player for free music from [Audius](https://audius.co) and [Jam
 
 ![meowmux screenshot](./screenshot.jpg)
 
-This gif shows real interactions with meowumx controls - the cover art doesn't render correctly in the gif.  The actual experience should mirror the screenshot.
+This gif shows real interactions with meowmux controls - the cover art doesn't render correctly in the gif.  The actual experience should mirror the screenshot.
 
 
 ![meowmux demo](./demo.gif)
