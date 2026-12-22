@@ -14,9 +14,9 @@ Update this file when a milestone or decision changes.
 
 Still to check by eye and ear in a real terminal, as testing used an emulated one:
 
-- [ ] Cover art is sharp in Ghostty
-- [ ] Bars keep time with the music
-- [ ] Seeking and skipping sound clean
+- [x] Cover art is sharp in Ghostty
+- [x] Bars keep time with the music
+- [x] Seeking and skipping sound clean
 - [ ] Each theme reads well on light and dark backgrounds
 
 ## Later
