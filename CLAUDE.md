@@ -12,6 +12,8 @@ Audius (`-source audius`) is the second source. Its terms allow caching only wit
 
 Keys are defined in `internal/ui/keys.go` (player), `search.go` and `account.go`. The README's Controls section lists every key on every screen: update it in the same change whenever a key is added, changed or removed, as with likes and playlists.
 
+`CHANGELOG.md` is for people trying meowmux: add each user-facing change under "Unreleased" in the same change, in plain words. Leave out internal changes such as refactors and tests.
+
 `go test ./...` runs offline. `MEOWMUX_LIVE=1 go test ./internal/player` also checks real Jamendo and Audius streams.
 
 Milestones, future work and past decisions are in `ROADMAP.md`. Keep it current when finishing a milestone or changing a decision.

@@ -27,7 +27,8 @@ Not started, and not in a decided order.
 - [ ] **macOS and Windows:** v1 is built and tested on Linux only
 - [x] **License file:** MIT
 - [ ] **Sharing without each user registering:** Audius should solve this, as its API key can ship in the app; see "Audius" below
-- [ ] **Audius as a second source:** planned; see "Audius" below
+- [x] **Audius as a second source:** see "Audius" below
+- [ ] **Releases:** versions, `go install` and Scoop; see "Releases" below
 - [ ] **Focus mode (paused):** endless music made in meowmux itself; see "Focus mode" below
 
 ## Focus mode
@@ -122,6 +123,25 @@ Three documents apply: the [API Terms](https://audius.co/documents/ApiTerms.pdf)
 
 **Sources:** [OpenAPI spec](https://api.audius.co/v1/swagger.yaml), [rate limiter](https://github.com/AudiusProject/api/blob/main/api/rate_limit_middleware.go), [OAuth server](https://github.com/AudiusProject/api/blob/main/api/v1_oauth.go), [request signing](https://github.com/AudiusProject/api/blob/main/api/request_helpers.go), [SDK sign-in client](https://github.com/AudiusProject/audius-protocol/blob/main/packages/sdk/src/sdk/oauth/OAuth.ts).
 
+## Releases
+
+Planned December 2026. Until there are releases, people build meowmux from source, and [CHANGELOG.md](CHANGELOG.md) groups changes by the day they reached `main`.
+
+**Versions are named by date**, as people run the newest meowmux rather than build on its code. The version shows in `meowmux -version` and in the User-Agent, as `meowmux/<version>`; builds that aren't releases say `dev`.
+
+**`go install` limits the tags.** Go reads any `vX.Y.Z` tag as a semantic version, and a major version of 2 or more would need the module path to end in `/v2026`. So the date can't be the major version (`v2026.12.22`), and the tag has to start with `v0.` or `v1.` instead. Choose before the first tag:
+
+- **`v0.YYYYMMDD.N`**, for example `v0.20261222.0`. `v0` says the program makes no compatibility promise, which suits an app. `N` counts releases on the same day, from 0.
+- **`v1.YYYYMMDD.N`**, the same with `v1`, if `v0` reads as unfinished.
+
+Planned milestones, in order:
+
+- [x] **R0. Changelog:** `CHANGELOG.md`, in the Keep a Changelog format. Each change adds its user-facing lines under "Unreleased", and a release renames that section to its version.
+- [ ] **R1. Versions:** choose the tag form above. `internal/version` gets a `Version` that release builds set with `-ldflags "-X …"`, and that `go install` builds read from `runtime/debug.ReadBuildInfo`; otherwise it's `dev`. Add `-version`, and send `meowmux/<version>` as the User-Agent.
+- [ ] **R2. `go install`:** tag the first release, and document `go install github.com/zachbonham/meowmux/cmd/meowmux@latest` in the README, with what Linux needs for sound.
+- [ ] **R3. Release builds:** a GitHub Actions workflow runs GoReleaser on each tag, building binaries and a GitHub release whose notes come from the changelog.
+- [ ] **R4. Scoop:** a Scoop bucket for Windows users that GoReleaser updates on each release. Needs meowmux to work on Windows first; see "macOS and Windows" under "Later".
+
 ## Sharing and other services
 
 Researched December 2026. Check again before building on any of it.
@@ -159,6 +179,8 @@ Researched December 2026. Check again before building on any of it.
 | Charm's colors are the default theme; Catppuccin, the first colors, stays as a choice (December 2026) | Charm's pink, purple, white and green suit an app built on its tools |
 | `t` changes the theme only until meowmux quits | Saving means writing to the config file, which holds the client ID; set `theme` there to keep one |
 | Cover art uses Bubble Tea's `tea.Image` | It picks real images or half-blocks to suit the terminal, so we maintain neither |
+| Versions are named by date, with tags `go install` accepts (December 2026) | People run the newest build; a date says how recent it is. See "Releases" |
+| `CHANGELOG.md` records user-facing changes (December 2026) | Testers, and Zach, can see what changed without reading commits |
 | MIT license (December 2026) | Lets others reuse the code freely, and suits a hobby project |
 | We index MP3 frames ourselves (`internal/player/frames.go`) | The MP3 library can only seek once the whole file has downloaded |
 | The bars lag the decoder by 100 ms (`latency` in `internal/player/player.go`) | Audio is decoded that far ahead of being heard |
