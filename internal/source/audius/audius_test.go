@@ -52,6 +52,9 @@ func TestSearch(t *testing.T) {
 	if req.URL.Path != "/tracks/search" {
 		t.Errorf("path = %s", req.URL.Path)
 	}
+	if ua := req.Header.Get("User-Agent"); ua != "meowmux" {
+		t.Errorf("User-Agent = %q", ua)
+	}
 	for key, want := range map[string]string{"query": "space", "genre": "Lo-Fi", "limit": "100", "api_key": "secret-key", "app_name": ""} {
 		if got := req.URL.Query().Get(key); got != want {
 			t.Errorf("param %s = %q, want %q", key, got, want)

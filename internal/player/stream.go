@@ -12,6 +12,8 @@ import (
 
 	"github.com/gopxl/beep/v2"
 	"github.com/gopxl/beep/v2/mp3"
+
+	"github.com/zachbonham/meowmux/internal/version"
 )
 
 const stallTimeout = 30 * time.Second
@@ -50,6 +52,7 @@ func openStream(ctx context.Context, streamURL string) (_ *stream, err error) {
 	if err != nil {
 		return nil, errors.New("open stream: invalid URL")
 	}
+	req.Header.Set("User-Agent", version.UserAgent)
 	res, err := httpClient.Do(req)
 	if err != nil {
 		// url.Error prints the full URL, which may contain a client ID or key.

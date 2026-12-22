@@ -14,6 +14,7 @@ import (
 	"unicode"
 
 	"github.com/zachbonham/meowmux/internal/source"
+	"github.com/zachbonham/meowmux/internal/version"
 )
 
 // DefaultTrackID is "Inside the Nebula" by PeerGynt Lobogris, an instrumental
@@ -141,6 +142,7 @@ func (c *Client) tracks(ctx context.Context, params url.Values) ([]source.Track,
 	if err != nil {
 		return nil, errors.New("jamendo: invalid request URL")
 	}
+	req.Header.Set("User-Agent", version.UserAgent)
 	res, err := c.http.Do(req)
 	if err != nil {
 		// url.Error prints the full URL, which contains the client ID.

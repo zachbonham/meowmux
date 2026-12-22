@@ -11,6 +11,8 @@ import (
 	"io"
 	"net/http"
 	"time"
+
+	"github.com/zachbonham/meowmux/internal/version"
 )
 
 // Covers are uploaded by anyone, so limit what a bad one can cost. A small
@@ -28,6 +30,7 @@ func Fetch(ctx context.Context, url string) (image.Image, error) {
 	if err != nil {
 		return nil, fmt.Errorf("fetch cover: %w", err)
 	}
+	req.Header.Set("User-Agent", version.UserAgent)
 	res, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("fetch cover: %w", err)

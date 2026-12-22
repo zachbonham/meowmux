@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/zachbonham/meowmux/internal/source"
+	"github.com/zachbonham/meowmux/internal/version"
 )
 
 const (
@@ -166,6 +167,7 @@ func (c *Client) getOnce(ctx context.Context, path string, params url.Values, v 
 		return errors.New("audius: invalid request URL")
 	}
 	req.Header.Set("Accept", "application/json")
+	req.Header.Set("User-Agent", version.UserAgent)
 	res, err := c.http.Do(req)
 	if err != nil {
 		// url.Error prints the full URL, which contains the API key.
