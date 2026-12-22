@@ -96,7 +96,7 @@ A second music source, next to Jamendo, plugged in behind `source.Source`. Its A
 
 - [x] **A0. Terms:** read in December 2026; see "What the terms require" below.
 - [x] **A1. Audius source:** `internal/source/audius`, chosen with `-source audius` or `source = "audius"` in the config file. Search, genre filters (matched to Audius's genre names), and this week's trending tracks when there's no search. Gated and unstreamable tracks are skipped. The player credits the artist, copyright, license (else the Open Music License) and the track's Audius page. The API key is optional. The live test streams a full track, and cover art loads.
-- [ ] **A2. Choosing a source:** pick Jamendo or Audius, for example on the search screen. Jamendo's credit rules apply only to Jamendo tracks.
+- [x] **A2. Choosing a source:** `ctrl+s` on the search screen switches between Jamendo and Audius and searches again. Audius is always offered; Jamendo only with a client ID. The service meowmux started with comes first. Each track keeps its own service's credits, so a queue can mix them.
 - [ ] **A3. Sign-in:** the flow above, plus signing out and refreshing tokens. Before building it, settle whether the refresh token may be stored between sessions.
 - [ ] **A4. Likes and playlists:** for signed-in users, using the `write` scope.
 - [ ] **A5. Watching usage:** read the monthly requests remaining that Audius reports on each response, so we see the limit coming.

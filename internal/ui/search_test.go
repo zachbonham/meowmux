@@ -30,7 +30,7 @@ func searching(t *testing.T, results []source.Track, searchErr error) (Model, *f
 	t.Helper()
 	m, audio := playing(t)
 	got := &[]source.Query{}
-	m.search.find = func(_ context.Context, q source.Query) ([]source.Track, error) {
+	m.search.services[0].Search = func(_ context.Context, q source.Query) ([]source.Track, error) {
 		*got = append(*got, q)
 		return results, searchErr
 	}
@@ -127,7 +127,7 @@ func TestOnlyTheLatestSearchCounts(t *testing.T) {
 func TestSearchCancelsTheOldRequest(t *testing.T) {
 	m, _, _ := searching(t, nil, nil)
 	var ctx context.Context
-	m.search.find = func(c context.Context, _ source.Query) ([]source.Track, error) {
+	m.search.services[0].Search = func(c context.Context, _ source.Query) ([]source.Track, error) {
 		ctx = c
 		return nil, nil
 	}
@@ -282,5 +282,47 @@ func TestStartupDoesNotReplaceAChosenResult(t *testing.T) {
 	m, _ = send(m, foundMsg{[]source.Track{testTrack}, nil})
 	if m.track.Title != "Song 0" {
 		t.Errorf("track = %q", m.track.Title)
+	}
+}
+
+func TestSwitchService(t *testing.T) {
+	var got []string
+	service := func(name string) Service {
+		return Service{Name: name, Search: func(_ context.Context, q source.Query) ([]source.Track, error) {
+			got = append(got, name+":"+q.Text)
+			return tracks(2), nil
+		}}
+	}
+	opts := testOptions(&fakeAudio{volume: 0.8}, testTrack)
+	opts.Services = []Service{service("Jamendo"), service("Audius")}
+	m := startWith(t, opts)
+	m, _ = press(m, '/')
+	m = due(t, typeText(m, "lofi"))
+
+	if s := screen(m); !strings.Contains(s, "Music from  Jamendo   Audius") || !strings.Contains(s, "ctrl+s service") {
+		t.Errorf("screen does not offer both services:\n%s", s)
+	}
+	m, cmd := send(m, tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
+	if cmd == nil || m.search.serviceName() != "Audius" || m.search.state != searchPending {
+		t.Fatalf("ctrl+s: service %q, state %v", m.search.serviceName(), m.search.state)
+	}
+	m = due(t, m)
+	if strings.Join(got, ",") != "Jamendo:lofi,Audius:lofi" {
+		t.Errorf("searches = %v", got)
+	}
+	m, _ = send(m, tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
+	if m.search.serviceName() != "Jamendo" {
+		t.Errorf("ctrl+s did not wrap around: %q", m.search.serviceName())
+	}
+}
+
+func TestOneServiceHasNoSwitch(t *testing.T) {
+	m, _, _ := searching(t, tracks(2), nil)
+	m, cmd := send(m, tea.KeyPressMsg{Code: 's', Mod: tea.ModCtrl})
+	if cmd != nil || m.search.serviceName() != "Jamendo" {
+		t.Errorf("ctrl+s with one service: cmd %v, service %q", cmd, m.search.serviceName())
+	}
+	if s := screen(m); strings.Contains(s, "ctrl+s") || !strings.Contains(s, "Music from Jamendo") {
+		t.Errorf("screen:\n%s", s)
 	}
 }
