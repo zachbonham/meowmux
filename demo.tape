@@ -1,13 +1,4 @@
-Sleep 3s
-Type "go run "
-Sleep 500ms
-Type "./cmd/"
-Sleep 1s
-Type "mew"
-Sleep 500ms
-Backspace
-Type "o"
-Tab
+Type "go run ./cmd/meowmux"
 Enter
 Escape
 Type "[?2026;2$y"
@@ -15,7 +6,6 @@ Escape
 Type "[?2027;2$y"
 Escape
 Type "[?1u"
-Sleep 500ms
 Escape
 Type "_Gi=7577;OK"
 Escape
@@ -27,49 +17,27 @@ Type "\"
 Escape
 Type "[6;21;10t"
 Escape
-Type "[4;630;1300t"
+Type "[4;546;790t"
 Escape
 Type "[?62;22;52c"
-Sleep 8.5s
-Type "++++_______+_++ "
+Sleep 3s
+Type "t"
 Sleep 1s
-Type " "
-Sleep 2.5s
-Type "m"
-Sleep 500ms
-Type "m"
-Sleep 2.5s
-Type "/"
-Sleep 1s
-Type "spaceship"
-Enter
+Type "tt"
 Sleep 1.5s
-Down 10
+Type "/"
+Sleep 1.5s
+Type "dubstep"
+Sleep 1.5s
+Down 4
 Enter
-Sleep 7s
-Type "  "
+Sleep 3s
+Type "a"
+Sleep 3s
 Escape
-Type "[C"
-Sleep 2s
-Type "p"
-Sleep 5.5s
-Escape
-Type "[C"
-Left
-Escape
-Type "[C"
-Escape
-Type "[C"
-Left
-Escape
-Type "[C"
-Escape
-Type "[C"
-Escape
-Type "[C"
-Left 2
-Sleep 2.5s
+Sleep 3s
+Type "n"
+Sleep 3s
 Type "q"
-Sleep 500ms
 
-Output demo.gif
+Output demo2.gif
