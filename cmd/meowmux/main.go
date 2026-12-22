@@ -76,12 +76,23 @@ func run() error {
 		}
 		return nil
 	}
-	return play(ui.Options{
+	opts := ui.Options{
 		Load:     func(ctx context.Context) ([]source.Track, error) { return find(ctx, src, start, q) },
 		Services: services(cfg),
 		Cover:    artwork.Fetch,
 		Theme:    cfg.Theme,
-	}, float64(*volume)/100)
+		OpenURL:  openBrowser,
+	}
+	var acct *account
+	if cfg.AudiusAPIKey != "" {
+		acct = &account{client: audius.New(cfg.AudiusAPIKey)}
+		opts.Account = acct.ui()
+	}
+	err = play(opts, float64(*volume)/100)
+	if acct != nil {
+		acct.signOut() // sessions last only as long as meowmux runs
+	}
+	return err
 }
 
 // starter loads what to play when there is no search.

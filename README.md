@@ -72,6 +72,7 @@ The `-theme` flag takes priority over the file. Every theme has a light and a da
 | `m` | Mute |
 | `r` | Restart the track, or retry after an error |
 | `t` | Next theme |
+| `a` | Sign in to Audius, or sign out; needs an Audius API key |
 | `q`, `ctrl+c` | Quit |
 
 ### Search keys
@@ -90,6 +91,7 @@ The `-theme` flag takes priority over the file. Every theme has a light and a da
 - **Seeking** reaches as far as the track has downloaded, which is usually all of it within a few seconds.
 - **Jamendo's API** is free for non-commercial use only, with a monthly request limit. Each track has its own Creative Commons license, shown in the player.
 - **Audius's API** is free, and its tracks are covered by the [Open Music License](https://audius.org/open-music-license.pdf) unless they name their own. The player shows each track's artist, copyright, license and Audius page. Using Audius through meowmux means agreeing to its [API Terms](https://audius.co/documents/ApiTerms.pdf) and [Privacy Policy](https://audius.co/legal/privacy-policy).
+- **Signing in to Audius** opens Audius's sign-in page in your browser, which then returns to meowmux at `http://127.0.0.1:47823/callback` (or port 47824 or 47825 if that one is busy). If your Audius app lists redirect URIs in its settings, add those three. Over SSH, press `ctrl+l` on the account screen to copy the link, sign in on any device, then paste the address the browser ends up on. You stay signed in only while meowmux runs.
 - **Nothing is saved to disk.** Audio and covers stay in memory, as both services' terms restrict caching.
 
 ## Development

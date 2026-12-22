@@ -97,8 +97,8 @@ A second music source, next to Jamendo, plugged in behind `source.Source`. Its A
 - [x] **A0. Terms:** read in December 2026; see "What the terms require" below.
 - [x] **A1. Audius source:** `internal/source/audius`, chosen with `-source audius` or `source = "audius"` in the config file. Search, genre filters (matched to Audius's genre names), and this week's trending tracks when there's no search. Gated and unstreamable tracks are skipped. The player credits the artist, copyright, license (else the Open Music License) and the track's Audius page. The API key is optional. The live test streams a full track, and cover art loads.
 - [x] **A2. Choosing a source:** `ctrl+s` on the search screen switches between Jamendo and Audius and searches again. Audius is always offered; Jamendo only with a client ID. The service meowmux started with comes first. Each track keeps its own service's credits, so a queue can mix them.
-- [ ] **A3. Sign-in:** the flow above, plus signing out and refreshing tokens. Before building it, settle whether the refresh token may be stored between sessions.
-- [ ] **A4. Likes and playlists:** for signed-in users, using the `write` scope.
+- [x] **A3. Sign-in:** `a` on the player opens the account screen, which opens Audius's sign-in in the browser and continues once you approve. The screen shows a short local link (`http://127.0.0.1:47823/`) that forwards to the full one, since terminals break long wrapped links; `ctrl+l` copies the full link for other devices, and an address box takes the page the browser ended up on when the callback can't reach meowmux, as over SSH. Read access only. Tokens stay in memory, refresh one at a time (Audius rotates refresh tokens and revokes the session if an old one is reused), and are revoked on sign-out and when meowmux quits. Needs the API key. Tested by signing in and out of a real account.
+- [ ] **A4. Likes and playlists:** for signed-in users, using the `write` scope. Users approve once more, as A3 asked only for read access.
 - [ ] **A5. Watching usage:** read the monthly requests remaining that Audius reports on each response, so we see the limit coming.
 
 **What the terms require** (read December 2026):
@@ -151,6 +151,8 @@ Researched December 2026. Check again before building on any of it.
 | No caching of search results or track details, for now (December 2026) | Not wanted yet; streaming is most of the requests anyway |
 | Audius tracks always show artist, copyright, license and link | The Open Music License requires them for commercial use, and showing them always is simpler |
 | Audius sign-in lasts one session until Audius says otherwise | The API Terms limit storing user data to the session, and may cover refresh tokens |
+| Sign-in shows a short local link, not Audius's full one | The full link is about 400 characters; wrapped, terminals open only its first line or copy it with line breaks, which Audius rejects |
+| Sign-in asks for read access until A4 needs write | Ask only for what is used |
 | The Audius API key is optional | Requests without one are identified by app name and limited per IP address, which suits personal use; register a key before sharing meowmux widely |
 | Audius requests retry once after a server error | Audius's nodes occasionally fail a request that succeeds straight after |
 | Jamendo stays the default source | Existing setups keep working; change it with `source` in the config file |

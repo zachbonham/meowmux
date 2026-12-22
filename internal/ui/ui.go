@@ -76,6 +76,10 @@ type Options struct {
 	Cover    CoverFetcher
 	// Theme names the colors to start with; unknown names get DefaultTheme.
 	Theme string
+	// Account offers signing in; nil hides it.
+	Account *Account
+	// OpenURL opens a link in the user's browser. It may be nil.
+	OpenURL func(url string) error
 }
 
 type state int
@@ -117,6 +121,8 @@ type Model struct {
 	dark          bool // whether the terminal background is dark
 	searchKeys    searchKeyMap
 	search        searchBox
+	accountKeys   accountKeyMap
+	account       accountBox
 	help          help.Model
 	progress      progress.Model
 }
@@ -124,19 +130,22 @@ type Model struct {
 func New(o Options) Model {
 	ctx, cancel := context.WithCancel(context.Background())
 	m := Model{
-		ctx:        ctx,
-		cancel:     cancel,
-		audio:      o.Audio,
-		samples:    make([]float64, visualizer.WindowSize),
-		load:       o.Load,
-		fetch:      o.Cover,
-		search:     newSearchBox(ctx, o.Services),
-		searchKeys: defaultSearchKeys(),
-		keys:       defaultKeys(),
-		help:       help.New(),
-		progress:   progress.New(progress.WithoutPercentage(), progress.WithFillCharacters('━', '─')),
+		ctx:         ctx,
+		cancel:      cancel,
+		audio:       o.Audio,
+		samples:     make([]float64, visualizer.WindowSize),
+		load:        o.Load,
+		fetch:       o.Cover,
+		search:      newSearchBox(ctx, o.Services),
+		searchKeys:  defaultSearchKeys(),
+		account:     newAccountBox(ctx, o.Account, o.OpenURL),
+		accountKeys: defaultAccountKeys(),
+		keys:        defaultKeys(),
+		help:        help.New(),
+		progress:    progress.New(progress.WithoutPercentage(), progress.WithFillCharacters('━', '─')),
 	}
 	m.searchKeys.Service.SetEnabled(len(o.Services) > 1)
+	m.keys.Account.SetEnabled(o.Account != nil)
 	m.keys.Next.SetEnabled(false) // until there is a queue to move through
 	m.keys.Previous.SetEnabled(false)
 	m.theme = max(themeIndex(o.Theme), themeIndex(DefaultTheme))
@@ -152,6 +161,7 @@ func (m *Model) applyTheme() {
 	s := themes[m.theme].p.styles(m.dark)
 	m.styles = s
 	m.search.setStyles(s)
+	m.account.setStyles(s)
 	m.progress.FullColor, m.progress.EmptyColor = s.progress, s.track
 	m.help.Styles = help.Styles{
 		Ellipsis: s.muted, ShortKey: s.helpKey, ShortDesc: s.muted, ShortSeparator: s.muted,
@@ -188,7 +198,7 @@ func tick(after time.Duration) tea.Cmd {
 func (m *Model) animate(now time.Time) time.Duration {
 	elapsed := now.Sub(m.lastTick)
 	m.lastTick = now
-	if m.playback == nil || m.search.open {
+	if m.playback == nil || m.search.open || m.account.visible {
 		return idleInterval
 	}
 	m.playback.Samples(m.samples)
@@ -265,13 +275,23 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case searchDueMsg, resultsMsg:
 		cmd := m.search.update(msg)
 		return m, cmd
+	case signInStartedMsg, signedInMsg, signedOutMsg:
+		cmd := m.account.update(msg)
+		return m, cmd
 	case tea.KeyPressMsg:
+		if m.account.visible {
+			return m.handleAccountKey(msg)
+		}
 		if m.search.open {
 			return m.handleSearchKey(msg)
 		}
 		return m.handleKey(msg)
 	default:
-		if m.search.open { // pasted text and cursor blinks
+		if m.account.visible { // pasted text and cursor blinks
+			cmd := m.account.update(msg)
+			return m, cmd
+		}
+		if m.search.open {
 			cmd := m.search.update(msg)
 			return m, cmd
 		}
@@ -285,6 +305,9 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		return m.quit()
 	case key.Matches(msg, m.keys.Search):
 		cmd := m.search.show()
+		return m, cmd
+	case key.Matches(msg, m.keys.Account):
+		cmd := m.account.show()
 		return m, cmd
 	case key.Matches(msg, m.keys.Next):
 		return m.skip(1)
