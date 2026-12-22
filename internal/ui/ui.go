@@ -205,8 +205,7 @@ func (m *Model) animate(now time.Time) time.Duration {
 		return idleInterval
 	}
 	m.playback.Samples(m.samples)
-	infoWidth, _ := m.layout()
-	m.levels = m.analyzer.Update(m.samples, barCount(infoWidth), elapsed)
+	m.levels = m.analyzer.Update(m.samples, barCount(m.layout().infoWidth), elapsed)
 	if m.playback.Paused() && (len(m.levels) == 0 || slices.Max(m.levels) < 0.01) {
 		return idleInterval // the bars have finished falling
 	}

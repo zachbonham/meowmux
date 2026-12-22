@@ -436,3 +436,34 @@ func TestNoRetryHintForBadClientID(t *testing.T) {
 		t.Errorf("unexpected screen:\n%s", got)
 	}
 }
+
+func TestLayoutGrowsWithWindow(t *testing.T) {
+	m, _ := playing(t)
+	m, _ = send(m, tea.ImageSupportMsg{CellWidth: 10, CellHeight: 21})
+
+	m, _ = send(m, tea.WindowSizeMsg{Width: 80, Height: 24})
+	small := m.layout()
+	if small.artHeight != minArtHeight || small.barRows != barRows {
+		t.Errorf("80x24: art %d rows and bars %d, want %d and %d as before", small.artHeight, small.barRows, minArtHeight, barRows)
+	}
+
+	m, _ = send(m, tea.WindowSizeMsg{Width: 142, Height: 33})
+	big := m.layout()
+	if big.artHeight <= small.artHeight || big.artWidth <= small.artWidth || big.infoWidth <= small.infoWidth || big.barRows <= small.barRows {
+		t.Errorf("142x33: %+v did not grow from %+v", big, small)
+	}
+	if w := big.artWidth + gap + big.infoWidth; w > 142-2 {
+		t.Errorf("142x33: %d columns are wider than the window", w)
+	}
+	// The text, bars included, is as tall as the cover beside it.
+	lines := strings.Split(m.info(big, 32), "\n")
+	if len(lines) != big.artHeight {
+		t.Errorf("142x33: text is %d rows beside a %d-row cover", len(lines), big.artHeight)
+	}
+
+	// A tall, narrow window keeps room for the text.
+	m, _ = send(m, tea.WindowSizeMsg{Width: 80, Height: 60})
+	if l := m.layout(); l.infoWidth < minInfo {
+		t.Errorf("80x60: text is %d wide, want at least %d", l.infoWidth, minInfo)
+	}
+}
