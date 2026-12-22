@@ -39,7 +39,7 @@ func run() error {
 	theme := flag.String("theme", "", "colors: "+strings.Join(ui.ThemeNames(), ", ")+" (default from config, else "+ui.DefaultTheme+")")
 	flag.Usage = func() {
 		out := flag.CommandLine.Output()
-		fmt.Fprintln(out, "usage: meowmux [flags] [search text]\n\nWith no search, plays a default track from Jamendo, or this week's trending tracks from Audius.\n\nflags:")
+		fmt.Fprintln(out, "usage: meowmux [flags] [search text]\n\nWith no search, plays this week's trending tracks from Audius, or a default track from Jamendo.\n\nflags:")
 		flag.PrintDefaults()
 		fmt.Fprintf(out, "\nAudius's API Terms: %s\nAudius's Privacy Policy: %s\n", audius.TermsURL, audius.PrivacyURL)
 	}

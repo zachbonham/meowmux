@@ -13,12 +13,12 @@ A terminal music player for free music from [Jamendo](https://www.jamendo.com) a
 You need Linux with PulseAudio or PipeWire, and Go 1.26 or later.
 
 1. Pick a music service:
-   - **Jamendo** (the default) needs a client ID. Create a free app at [devportal.jamendo.com](https://devportal.jamendo.com) to get one.
-   - **Audius** works without registering. An API key from [api.audius.co/plans](https://api.audius.co/plans) is optional; without one, Audius limits requests by IP address.
+   - **Audius** (the default) works without registering. An API key from [api.audius.co/plans](https://api.audius.co/plans) is optional, but needed to sign in; without one, Audius limits requests by IP address.
+   - **Jamendo** needs a client ID. Create a free app at [devportal.jamendo.com](https://devportal.jamendo.com) to get one. Without a client ID, meowmux doesn't offer Jamendo.
 2. Put your choices in `~/.config/meowmux/config.toml`:
 
    ```toml
-   source = "audius"                 # or "jamendo", the default
+   source = "jamendo"                # optional; "audius" is the default
    jamendo_client_id = "your-id-here"
    audius_api_key = "your-key-here"  # optional
    ```
@@ -33,13 +33,13 @@ You need Linux with PulseAudio or PipeWire, and Go 1.26 or later.
 
 ## Usage
 
-With no arguments, meowmux plays a default track from Jamendo, or this week's trending tracks from Audius. Give it a search to start with a queue of results:
+With no arguments, meowmux plays this week's trending tracks from Audius, or a default track when it starts with Jamendo. Give it a search to start with a queue of results:
 
 ```bash
 meowmux space rock
-meowmux -source audius -genre lofi
-meowmux -genre jazz
-meowmux -artist "PeerGynt Lobogris" -volume 50
+meowmux -genre lofi
+meowmux -artist "Siding Spring" -volume 50
+meowmux -source jamendo -genre jazz    # needs a Jamendo client ID
 meowmux -title nebula -list    # print the results without playing
 meowmux -theme ember           # start with other colors
 ```

@@ -19,8 +19,9 @@ const (
 	EnvAudius   = "AUDIUS_API_KEY"
 )
 
-// Sources are the music services meowmux can play from; the first is the default.
-var Sources = []string{"jamendo", "audius"}
+// Sources are the music services meowmux can play from. The first is the
+// default, as Audius needs no setup; Jamendo needs a client ID.
+var Sources = []string{"audius", "jamendo"}
 
 type Config struct {
 	Source          string `toml:"source"` // one of Sources; empty means the default
