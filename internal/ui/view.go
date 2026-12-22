@@ -48,6 +48,9 @@ func (m Model) render() (string, *tea.Image) {
 	if m.width < minWidth || m.height < minHeight {
 		return m.fit(m.styles.muted.Render(ansi.Wrap("Make the window bigger to see meowmux", m.width, ""))), nil
 	}
+	if m.account.visible {
+		return m.fit(m.renderAccount()), nil
+	}
 	if m.search.open {
 		return m.fit(m.renderSearch()), nil
 	}
@@ -224,9 +227,14 @@ func (m Model) status() string {
 		s = "▶ Playing"
 	}
 	if m.muted > 0 {
-		return s + "   Muted"
+		s += "   Muted"
+	} else {
+		s += fmt.Sprintf("   Volume %.0f%%", m.audio.Volume()*100)
 	}
-	return fmt.Sprintf("%s   Volume %.0f%%", s, m.audio.Volume()*100)
+	if a := m.account; a.state == accountSignedIn {
+		s += "   " + a.account.Service + ": " + a.session.Name()
+	}
+	return s
 }
 
 func joinNonEmpty(sep string, parts ...string) string {

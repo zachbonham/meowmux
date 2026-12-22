@@ -18,9 +18,9 @@ func describe(err error) string {
 	var dnsErr *net.DNSError
 	switch {
 	case errors.Is(err, source.ErrRateLimited):
-		return "Jamendo's request limit has been reached. Wait a while before trying again."
+		return "The music service's request limit has been reached. Wait a while before trying again."
 	case errors.Is(err, source.ErrUnauthorized):
-		return "Jamendo did not accept your client ID. Check JAMENDO_CLIENT_ID or the config file, then start meowmux again."
+		return "The music service did not accept meowmux's credentials. Check the Jamendo client ID or Audius API key in the environment or config file, then start meowmux again."
 	case errors.Is(err, player.ErrStalled), errors.Is(err, context.DeadlineExceeded),
 		errors.As(err, &netErr) && netErr.Timeout():
 		return "The server took too long to respond."
