@@ -10,6 +10,8 @@ Jamendo API terms: non-commercial use only, no disk caching of audio, and every 
 
 Audius (`-source audius`) is the second source. Its terms allow caching only within a session, and tracks show artist, copyright, license and their Audius page. The optional API key comes from `AUDIUS_API_KEY` or `audius_api_key` in the config file; don't print it either, and never use Audius's bearer token in meowmux.
 
+Keys are defined in `internal/ui/keys.go` (player), `search.go` and `account.go`. The README's Controls section lists every key on every screen: update it in the same change whenever a key is added, changed or removed, as with likes and playlists.
+
 `go test ./...` runs offline. `MEOWMUX_LIVE=1 go test ./internal/player` also checks real Jamendo and Audius streams.
 
 Milestones, future work and past decisions are in `ROADMAP.md`. Keep it current when finishing a milestone or changing a decision.

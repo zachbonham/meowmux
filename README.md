@@ -60,30 +60,50 @@ theme = "ember"
 
 The `-theme` flag takes priority over the file. Every theme has a light and a dark version, picked to match the terminal's background.
 
-### Player keys
+## Controls
+
+Each screen lists its main keys along its bottom edge. This is the full list.
+
+### Player
 
 | Key | Action |
 |---|---|
-| `/` | Search |
+| `/` | Open search |
 | `space` | Pause or resume; replay after the end |
 | `n` / `p` | Next or previous track |
 | `←` / `→` | Back or forward 5 seconds |
-| `+` / `-`, `↑` / `↓` | Volume |
-| `m` | Mute |
+| `+` / `-`, `↑` / `↓` | Volume up or down (`=` and `_` work too) |
+| `m` | Mute or unmute |
 | `r` | Restart the track, or retry after an error |
 | `t` | Next theme |
-| `a` | Sign in to Audius, or sign out; needs an Audius API key |
+| `a` | Open the Audius account screen; needs an Audius API key |
 | `q`, `ctrl+c` | Quit |
 
-### Search keys
+### Search
+
+Typing goes into the search box, so letter keys don't control the player here.
 
 | Key | Action |
 |---|---|
-| `tab` | Switch between All, Title, Artist and Genre |
-| `ctrl+s` | Switch between Jamendo and Audius, when both are set up |
-| `↑` / `↓`, `pgup` / `pgdown` | Select a result |
-| `enter` | Play it, and queue the other results |
+| `tab` | Search by All, Title, Artist or Genre |
+| `ctrl+s` | Switch between Audius and Jamendo, when both are set up |
+| `↑` / `↓` | Select a result |
+| `pgup` / `pgdown` | Move a page of results |
+| `enter` | Play the selected result, and queue the rest |
 | `esc` | Back to the player |
+| `ctrl+c` | Quit |
+
+### Audius account
+
+Pressing `a` in the player opens this screen and starts signing in.
+
+| Key | Action |
+|---|---|
+| `ctrl+l` | Copy the full sign-in link, to open on another device |
+| `enter` | While waiting: use the address pasted in. After a failure: try again |
+| `x` | Sign out, when signed in |
+| `esc` | Back to the player; cancels a sign-in in progress |
+| `ctrl+c` | Quit |
 
 ## Good to know
 
