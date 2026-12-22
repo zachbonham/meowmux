@@ -10,18 +10,19 @@ Update this file when a milestone or decision changes.
 - [x] **4. Cover art**
 - [x] **5. Search and queue:** search screen, next/previous, auto-advance
 - [x] **6. Polish:** seeking, clear errors, small windows, README
+- [x] **7. Themes:** charm, catppuccin and ember, chosen with `-theme`, `theme` in the config file, or `t` while playing
 
 Still to check by eye and ear in a real terminal, as testing used an emulated one:
 
 - [ ] Cover art is sharp in Ghostty
 - [ ] Bars keep time with the music
 - [ ] Seeking and skipping sound clean
+- [ ] Each theme reads well on light and dark backgrounds
 
 ## Later
 
 Not started, and not in a decided order.
 
-- [ ] **Themes:** every color is already in `internal/ui/styles.go`
 - [ ] **Likes and playlists:** planned through Audius sign-in (milestone A4). With Jamendo they would need login plus write access that Jamendo must approve
 - [ ] **macOS and Windows:** v1 is built and tested on Linux only
 - [ ] **License file:** needed before others can reuse the code
@@ -129,6 +130,8 @@ Researched December 2026. Check again before building on any of it.
 | Audius is the next music source | Its API key can ship in the app, sign-in suits a CLI, and streams are MP3 |
 | No server of ours for sign-in or audio | Audius sign-in needs no secret, a server wouldn't raise the limit, and serving audio would cost bandwidth |
 | No caching of search results or track details, for now (December 2026) | Not wanted yet; streaming is most of the requests anyway |
+| Charm's colors are the default theme; Catppuccin, the first colors, stays as a choice (December 2026) | Charm's pink, purple, white and green suit an app built on its tools |
+| `t` changes the theme only until meowmux quits | Saving means writing to the config file, which holds the client ID; set `theme` there to keep one |
 | Cover art uses Bubble Tea's `tea.Image` | It picks real images or half-blocks to suit the terminal, so we maintain neither |
 | We index MP3 frames ourselves (`internal/player/frames.go`) | The MP3 library can only seek once the whole file has downloaded |
 | The bars lag the decoder by 100 ms (`latency` in `internal/player/player.go`) | Audio is decoded that far ahead of being heard |

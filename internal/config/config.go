@@ -17,6 +17,7 @@ const EnvClientID = "JAMENDO_CLIENT_ID"
 
 type Config struct {
 	JamendoClientID string `toml:"jamendo_client_id"`
+	Theme           string `toml:"theme"` // empty means the default
 }
 
 // Path returns the config file location, normally ~/.config/meowmux/config.toml.
@@ -42,6 +43,7 @@ func Load() (Config, error) {
 		cfg.JamendoClientID = id
 	}
 	cfg.JamendoClientID = strings.TrimSpace(cfg.JamendoClientID)
+	cfg.Theme = strings.TrimSpace(cfg.Theme)
 	if cfg.JamendoClientID == "" {
 		return cfg, fmt.Errorf("no Jamendo client ID: set %s or add jamendo_client_id to %s", EnvClientID, path)
 	}

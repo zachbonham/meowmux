@@ -67,6 +67,8 @@ type Options struct {
 	Load   func(context.Context) ([]source.Track, error)
 	Search func(context.Context, source.Query) ([]source.Track, error)
 	Cover  CoverFetcher
+	// Theme names the colors to start with; unknown names get DefaultTheme.
+	Theme string
 }
 
 type state int
@@ -104,6 +106,8 @@ type Model struct {
 	width, height int
 	keys          keyMap
 	styles        styles
+	theme         int  // index in themes
+	dark          bool // whether the terminal background is dark
 	searchKeys    searchKeyMap
 	search        searchBox
 	help          help.Model
@@ -127,11 +131,17 @@ func New(o Options) Model {
 	}
 	m.keys.Next.SetEnabled(false) // until there is a queue to move through
 	m.keys.Previous.SetEnabled(false)
-	m.setStyles(defaultStyles(true))
+	m.theme = max(themeIndex(o.Theme), themeIndex(DefaultTheme))
+	m.dark = true // until the terminal says otherwise
+	m.applyTheme()
 	return m
 }
 
-func (m *Model) setStyles(s styles) {
+// Theme returns the name of the theme in use.
+func (m Model) Theme() string { return themes[m.theme].Name }
+
+func (m *Model) applyTheme() {
+	s := themes[m.theme].p.styles(m.dark)
 	m.styles = s
 	m.search.setStyles(s)
 	m.progress.FullColor, m.progress.EmptyColor = s.progress, s.track
@@ -198,7 +208,8 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.WindowSizeMsg:
 		m.width, m.height = msg.Width, msg.Height
 	case tea.BackgroundColorMsg:
-		m.setStyles(defaultStyles(msg.IsDark()))
+		m.dark = msg.IsDark()
+		m.applyTheme()
 	case tickMsg:
 		next := m.animate(time.Time(msg))
 		return m, tick(next)
@@ -278,6 +289,9 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		case stateEnded, stateFailed:
 			return m.restart()
 		}
+	case key.Matches(msg, m.keys.Theme):
+		m.theme = (m.theme + 1) % len(themes)
+		m.applyTheme()
 	case key.Matches(msg, m.keys.Restart):
 		return m.restart()
 	case key.Matches(msg, m.keys.Back):
