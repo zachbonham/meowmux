@@ -2,7 +2,7 @@
 
 # meowmux
 
-A terminal music player for free music from [Jamendo](https://www.jamendo.com), with cover art and a live visualizer.
+A terminal music player for free music from [Jamendo](https://www.jamendo.com) and [Audius](https://audius.co), with cover art and a live visualizer.
 
 
 ![meowmux demo](./demo.gif)
@@ -12,14 +12,18 @@ A terminal music player for free music from [Jamendo](https://www.jamendo.com), 
 
 You need Linux with PulseAudio or PipeWire, and Go 1.26 or later.
 
-1. Create a free app at [devportal.jamendo.com](https://devportal.jamendo.com) to get a client ID.
-2. Put it in `~/.config/meowmux/config.toml`:
+1. Pick a music service:
+   - **Jamendo** (the default) needs a client ID. Create a free app at [devportal.jamendo.com](https://devportal.jamendo.com) to get one.
+   - **Audius** works without registering. An API key from [api.audius.co/plans](https://api.audius.co/plans) is optional; without one, Audius limits requests by IP address.
+2. Put your choices in `~/.config/meowmux/config.toml`:
 
    ```toml
+   source = "audius"                 # or "jamendo", the default
    jamendo_client_id = "your-id-here"
+   audius_api_key = "your-key-here"  # optional
    ```
 
-   You can set the `JAMENDO_CLIENT_ID` environment variable instead, which takes priority over the file.
+   The `JAMENDO_CLIENT_ID` and `AUDIUS_API_KEY` environment variables take priority over the file, and so does the `-source` flag. Audius also gives you a bearer token: meowmux never needs it, so keep it out of the config.
 3. Build and run:
 
    ```bash
@@ -29,10 +33,11 @@ You need Linux with PulseAudio or PipeWire, and Go 1.26 or later.
 
 ## Usage
 
-With no arguments, meowmux plays a default track. Give it a search to start with a queue of results:
+With no arguments, meowmux plays a default track from Jamendo, or this week's trending tracks from Audius. Give it a search to start with a queue of results:
 
 ```bash
 meowmux space rock
+meowmux -source audius -genre lofi
 meowmux -genre jazz
 meowmux -artist "PeerGynt Lobogris" -volume 50
 meowmux -title nebula -list    # print the results without playing
@@ -83,18 +88,19 @@ The `-theme` flag takes priority over the file. Every theme has a light and a da
 - **Cover art** is a sharp image in terminals that support one, such as Ghostty and Kitty, and colored blocks elsewhere. Inside tmux, sharp images need `set -g allow-passthrough on`.
 - **Seeking** reaches as far as the track has downloaded, which is usually all of it within a few seconds.
 - **Jamendo's API** is free for non-commercial use only, with a monthly request limit. Each track has its own Creative Commons license, shown in the player.
-- **Nothing is saved to disk.** Audio and covers stay in memory, as Jamendo's terms restrict caching.
+- **Audius's API** is free, and its tracks are covered by the [Open Music License](https://audius.org/open-music-license.pdf) unless they name their own. The player shows each track's artist, copyright, license and Audius page. Using Audius through meowmux means agreeing to its [API Terms](https://audius.co/documents/ApiTerms.pdf) and [Privacy Policy](https://audius.co/legal/privacy-policy).
+- **Nothing is saved to disk.** Audio and covers stay in memory, as both services' terms restrict caching.
 
 ## Development
 
 ```bash
 go test ./...                                  # offline
-MEOWMUX_LIVE=1 go test ./internal/player       # also streams a real track
+MEOWMUX_LIVE=1 go test ./internal/player       # also streams real tracks from both services
 ```
 
 | Package | Purpose |
 |---|---|
-| `internal/source` | What a track and a music source are; `jamendo` implements it |
+| `internal/source` | What a track and a music source are; `jamendo` and `audius` implement it |
 | `internal/player` | Streaming, decoding, seeking and audio output |
 | `internal/visualizer` | Turns samples into bar levels |
 | `internal/artwork` | Downloads covers |

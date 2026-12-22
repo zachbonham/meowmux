@@ -158,9 +158,9 @@ func (m Model) info(width, height int) string {
 	if gapAboveCredit {
 		lines = append(lines, "")
 	}
-	// Jamendo's terms require this credit and a link to the track's page.
+	// The providers' terms require this credit and a link to the track's page.
 	link := m.styles.muted.Hyperlink(t.PageURL)
-	lines = append(lines, line(link, joinNonEmpty(" · ", "Music from "+t.Provider, licenseName(t.LicenseURL))))
+	lines = append(lines, line(link, joinNonEmpty(" · ", "Music from "+t.Provider, t.Copyright, t.License)))
 	if showLink {
 		lines = append(lines, line(link, t.PageURL))
 	}
@@ -237,23 +237,6 @@ func joinNonEmpty(sep string, parts ...string) string {
 		}
 	}
 	return strings.Join(kept, sep)
-}
-
-// licenseName shortens a Creative Commons URL, such as
-// http://creativecommons.org/licenses/by-nc/3.0/, to "CC BY-NC 3.0".
-func licenseName(url string) string {
-	_, path, ok := strings.Cut(url, "creativecommons.org/")
-	parts := strings.Split(strings.Trim(path, "/"), "/")
-	if !ok || len(parts) < 3 {
-		return url
-	}
-	if parts[0] == "publicdomain" {
-		if parts[1] == "zero" {
-			return "CC0 " + parts[2]
-		}
-		return "Public domain"
-	}
-	return "CC " + strings.ToUpper(parts[1]) + " " + parts[2]
 }
 
 func clock(d time.Duration) string {

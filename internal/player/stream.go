@@ -7,6 +7,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"time"
 
 	"github.com/gopxl/beep/v2"
@@ -37,7 +38,7 @@ type stream struct {
 }
 
 // openStream starts the download and returns once the first audio is decodable.
-func openStream(ctx context.Context, url string) (_ *stream, err error) {
+func openStream(ctx context.Context, streamURL string) (_ *stream, err error) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	defer func() {
 		if err != nil {
@@ -45,12 +46,17 @@ func openStream(ctx context.Context, url string) (_ *stream, err error) {
 		}
 	}()
 
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, streamURL, nil)
 	if err != nil {
-		return nil, fmt.Errorf("open stream: %w", err)
+		return nil, errors.New("open stream: invalid URL")
 	}
 	res, err := httpClient.Do(req)
 	if err != nil {
+		// url.Error prints the full URL, which may contain a client ID or key.
+		var urlErr *url.Error
+		if errors.As(err, &urlErr) {
+			err = urlErr.Err
+		}
 		return nil, fmt.Errorf("open stream: %w", err)
 	}
 	if res.StatusCode != http.StatusOK {

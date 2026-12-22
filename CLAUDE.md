@@ -8,6 +8,8 @@ v1 targets Linux, with cover art drawn by Bubble Tea (`tea.Image`): real images 
 
 Jamendo API terms: non-commercial use only, no disk caching of audio, and every track must show its artist, a Jamendo credit and a link to its Jamendo page. The client ID comes from `JAMENDO_CLIENT_ID` or `~/.config/meowmux/config.toml`; never commit or print it.
 
-`go test ./...` runs offline. `MEOWMUX_LIVE=1 go test ./internal/player` also checks a real Jamendo stream.
+Audius (`-source audius`) is the second source. Its terms allow caching only within a session, and tracks show artist, copyright, license and their Audius page. The optional API key comes from `AUDIUS_API_KEY` or `audius_api_key` in the config file; don't print it either, and never use Audius's bearer token in meowmux.
+
+`go test ./...` runs offline. `MEOWMUX_LIVE=1 go test ./internal/player` also checks real Jamendo and Audius streams.
 
 Milestones, future work and past decisions are in `ROADMAP.md`. Keep it current when finishing a milestone or changing a decision.

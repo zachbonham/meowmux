@@ -82,7 +82,7 @@ A second music source, next to Jamendo, plugged in behind `source.Source`. Its A
 - **No server of ours.** Sign-in runs directly between meowmux and Audius, and audio streams straight from Audius's storage servers to the user. We pay for no bandwidth.
 - **Nothing cached**, the same as with Jamendo.
 - **Sign-in for a CLI:** meowmux listens on a fixed local address such as `http://127.0.0.1:47823/callback` and opens the browser at Audius's sign-in page with the API key and a PKCE code. After the user approves, it exchanges the returned code for tokens. No secret is involved. The redirect address must be registered in the Audius app settings and match exactly, port included, so register two or three ports in case one is busy. Over SSH, meowmux prints the sign-in link to open on another device.
-- **Tokens:** access tokens last 1 hour and refresh tokens 30 days. Keep them in a file only the user can read.
+- **Tokens:** access tokens last 1 hour and refresh tokens 30 days. Whether the refresh token may be kept between sessions is an open question; see "What the terms require" below.
 
 **Limits:**
 
@@ -94,12 +94,31 @@ A second music source, next to Jamendo, plugged in behind `source.Source`. Its A
 
 **Planned milestones, in order:**
 
-- [ ] **A0. Terms:** read Audius's API terms for attribution, commercial use and anything else that applies before building.
-- [ ] **A1. Audius source:** search and streaming through `source.Source`, using the API key. Streams are MP3, so seeking, the visualizer and cover art should carry over.
+- [x] **A0. Terms:** read in December 2026; see "What the terms require" below.
+- [x] **A1. Audius source:** `internal/source/audius`, chosen with `-source audius` or `source = "audius"` in the config file. Search, genre filters (matched to Audius's genre names), and this week's trending tracks when there's no search. Gated and unstreamable tracks are skipped. The player credits the artist, copyright, license (else the Open Music License) and the track's Audius page. The API key is optional. The live test streams a full track, and cover art loads.
 - [ ] **A2. Choosing a source:** pick Jamendo or Audius, for example on the search screen. Jamendo's credit rules apply only to Jamendo tracks.
-- [ ] **A3. Sign-in:** the flow above, plus signing out and refreshing tokens.
+- [ ] **A3. Sign-in:** the flow above, plus signing out and refreshing tokens. Before building it, settle whether the refresh token may be stored between sessions.
 - [ ] **A4. Likes and playlists:** for signed-in users, using the `write` scope.
 - [ ] **A5. Watching usage:** read the monthly requests remaining that Audius reports on each response, so we see the limit coming.
+
+**What the terms require** (read December 2026):
+
+Three documents apply: the [API Terms](https://audius.co/documents/ApiTerms.pdf), the [Open Music License](https://audius.org/open-music-license.pdf) that covers the tracks, and the [Terms of Use](https://audius.co/documents/TermsOfUse.pdf). The API Terms and the license were both last updated 2 July 2025.
+
+- **Commercial use is allowed.** Unlike Jamendo, nothing limits meowmux to non-commercial use. The free plan has "no restrictions", and a higher limit comes from asking api@audius.co.
+- **Users must be given Audius's Privacy Policy and API Terms.** meowmux needs links to both, for example on the sign-in screen and in the README.
+- **Caching is limited to the session.** Anything cached must be gone when the session ends. This matches our no-caching decision.
+- **Open question: keeping sign-in between runs.** The same rule covers "consumer data", and it isn't clear whether a stored refresh token counts. Until Audius answers (api@audius.co), the safe reading is to keep tokens in memory only, so users sign in each time meowmux starts.
+- **Crediting tracks.** The license requires credit only for commercial use: the artist, a copyright notice, a mention of the Open Music License and a link to the track. Audius's docs also ask apps to always credit artists. meowmux should show all of it every time, as it costs nothing. A track can carry its own license in its `license` field, which then applies instead.
+- **meowmux counts as a "Music Player"** under the license, which gives it the right to stream every track that's available through the API. Artists can opt out, and the API applies that for us.
+- **The API key may ship; the bearer token must not.** The key is "safe to include in client-side code". The bearer token Audius also issues is for servers only, and meowmux never needs it.
+- **Other rules that apply:**
+  - no scraping
+  - no training AI models on the music
+  - no offering the API itself to others
+  - protect user data, and report any breach to users and Audius
+- **Audius can change the API with about 30 days' notice, or end access at any time.** Keep Jamendo working as a fallback.
+- **Legal terms** for whoever registers the API key: California law, binding individual arbitration, and indemnifying Audius against misuse.
 
 **Sources:** [OpenAPI spec](https://api.audius.co/v1/swagger.yaml), [rate limiter](https://github.com/AudiusProject/api/blob/main/api/rate_limit_middleware.go), [OAuth server](https://github.com/AudiusProject/api/blob/main/api/v1_oauth.go), [request signing](https://github.com/AudiusProject/api/blob/main/api/request_helpers.go), [SDK sign-in client](https://github.com/AudiusProject/audius-protocol/blob/main/packages/sdk/src/sdk/oauth/OAuth.ts).
 
@@ -130,6 +149,11 @@ Researched December 2026. Check again before building on any of it.
 | Audius is the next music source | Its API key can ship in the app, sign-in suits a CLI, and streams are MP3 |
 | No server of ours for sign-in or audio | Audius sign-in needs no secret, a server wouldn't raise the limit, and serving audio would cost bandwidth |
 | No caching of search results or track details, for now (December 2026) | Not wanted yet; streaming is most of the requests anyway |
+| Audius tracks always show artist, copyright, license and link | The Open Music License requires them for commercial use, and showing them always is simpler |
+| Audius sign-in lasts one session until Audius says otherwise | The API Terms limit storing user data to the session, and may cover refresh tokens |
+| The Audius API key is optional | Requests without one are identified by app name and limited per IP address, which suits personal use; register a key before sharing meowmux widely |
+| Audius requests retry once after a server error | Audius's nodes occasionally fail a request that succeeds straight after |
+| Jamendo stays the default source | Existing setups keep working; change it with `source` in the config file |
 | Charm's colors are the default theme; Catppuccin, the first colors, stays as a choice (December 2026) | Charm's pink, purple, white and green suit an app built on its tools |
 | `t` changes the theme only until meowmux quits | Saving means writing to the config file, which holds the client ID; set `theme` there to keep one |
 | Cover art uses Bubble Tea's `tea.Image` | It picks real images or half-blocks to suit the terminal, so we maintain neither |

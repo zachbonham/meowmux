@@ -26,6 +26,8 @@ type Track struct {
 	StreamURL  string // MP3
 	ArtworkURL string
 	PageURL    string // the track's page at the provider, shown as attribution
+	Copyright  string // a copyright notice, if the provider requires one
+	License    string // the license's short name, such as "CC BY-NC 3.0"
 	LicenseURL string
 	Provider   string
 }

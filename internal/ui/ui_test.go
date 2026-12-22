@@ -62,7 +62,7 @@ func (a *fakeAudio) Volume() float64     { return a.volume }
 var testTrack = source.Track{
 	Title: "Inside the Nebula", Artist: "PeerGynt Lobogris", Album: "Winter Solstice",
 	Genres: []string{"spacerock", "rock"}, Duration: 4 * time.Minute, StreamURL: "x", Provider: "Jamendo",
-	PageURL: "https://www.jamendo.com/track/1826705", LicenseURL: "http://creativecommons.org/licenses/by-nc-nd/3.0/",
+	PageURL: "https://www.jamendo.com/track/1826705", License: "CC BY-NC-ND 3.0", LicenseURL: "http://creativecommons.org/licenses/by-nc-nd/3.0/",
 }
 
 func noCover(context.Context, string) (image.Image, error) { return nil, errors.New("no cover") }
@@ -86,10 +86,14 @@ func press(m Model, k rune) (Model, tea.Cmd) {
 	return send(m, tea.KeyPressMsg{Code: k, Text: string(k)})
 }
 
-func playing(t *testing.T) (Model, *fakeAudio) {
+// playing starts a model playing testTrack, or the given tracks.
+func playing(t *testing.T, tracks ...source.Track) (Model, *fakeAudio) {
 	t.Helper()
+	if len(tracks) == 0 {
+		tracks = []source.Track{testTrack}
+	}
 	audio := &fakeAudio{volume: 0.8}
-	m := New(testOptions(audio, testTrack))
+	m := New(testOptions(audio, tracks...))
 	m, _ = send(m, tea.WindowSizeMsg{Width: 100, Height: 24})
 	m, cmd := send(m, m.find()())
 	m, _ = send(m, cmd())
@@ -114,6 +118,20 @@ func TestShowsTrackAndCredit(t *testing.T) {
 		}
 	}
 	t.Log("\n" + got)
+}
+
+func TestShowsAudiusCredit(t *testing.T) {
+	tr := source.Track{
+		Title: "Exoculo", Artist: "Siding Spring", Duration: 269 * time.Second, StreamURL: "x", Provider: "Audius",
+		PageURL: "https://audius.co/sidingspring/exoculo", Copyright: "© 2024 Siding Spring", License: "Open Music License",
+	}
+	m, _ := playing(t, tr)
+	got := screen(m)
+	for _, want := range []string{"Music from Audius", "© 2024 Siding Spring", "Open Music License", tr.PageURL} {
+		if !strings.Contains(got, want) {
+			t.Errorf("screen is missing %q", want)
+		}
+	}
 }
 
 func TestFitsAnyWindow(t *testing.T) {
@@ -232,19 +250,6 @@ func TestQuitStopsPlayback(t *testing.T) {
 		t.Error("q did not stop and quit")
 	}
 	screen(m) // Bubble Tea draws once more after quitting; this must not panic
-}
-
-func TestLicenseName(t *testing.T) {
-	for url, want := range map[string]string{
-		"http://creativecommons.org/licenses/by-nc-nd/3.0/":  "CC BY-NC-ND 3.0",
-		"https://creativecommons.org/publicdomain/zero/1.0/": "CC0 1.0",
-		"https://example.com/license":                        "https://example.com/license",
-		"":                                                   "",
-	} {
-		if got := licenseName(url); got != want {
-			t.Errorf("licenseName(%q) = %q, want %q", url, got, want)
-		}
-	}
 }
 
 func TestRenderBars(t *testing.T) {

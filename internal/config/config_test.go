@@ -8,14 +8,18 @@ import (
 
 func TestLoad(t *testing.T) {
 	tests := []struct {
-		name, file, env, want, theme string
-		wantErr               bool
+		name, file, env, audiusEnv string
+		want                       Config
+		wantErr, wantCheckErr      bool
 	}{
-		{name: "file", file: `jamendo_client_id = "from-file"`, want: "from-file"},
-		{name: "theme", file: "jamendo_client_id = \"from-file\"\ntheme = \" ember \"", want: "from-file", theme: "ember"},
-		{name: "env without file", env: "from-env", want: "from-env"},
-		{name: "env wins", file: `jamendo_client_id = "from-file"`, env: "from-env", want: "from-env"},
-		{name: "missing", wantErr: true},
+		{name: "file", file: `jamendo_client_id = "from-file"`, want: Config{Source: "jamendo", JamendoClientID: "from-file"}},
+		{name: "theme", file: "jamendo_client_id = \"from-file\"\ntheme = \" ember \"", want: Config{Source: "jamendo", JamendoClientID: "from-file", Theme: "ember"}},
+		{name: "env without file", env: "from-env", want: Config{Source: "jamendo", JamendoClientID: "from-env"}},
+		{name: "env wins", file: `jamendo_client_id = "from-file"`, env: "from-env", want: Config{Source: "jamendo", JamendoClientID: "from-env"}},
+		{name: "missing Jamendo ID", wantCheckErr: true},
+		{name: "audius needs no key", file: `source = " Audius "`, want: Config{Source: "audius"}},
+		{name: "audius key", file: "source = \"audius\"\naudius_api_key = \"k1\"", audiusEnv: "k2", want: Config{Source: "audius", AudiusAPIKey: "k2"}},
+		{name: "unknown source", file: `source = "spotify"`, env: "x", wantCheckErr: true},
 		{name: "malformed", file: `jamendo_client_id = oops`, env: "from-env", wantErr: true},
 	}
 	for _, tt := range tests {
@@ -23,6 +27,7 @@ func TestLoad(t *testing.T) {
 			dir := t.TempDir()
 			t.Setenv("XDG_CONFIG_HOME", dir)
 			t.Setenv(EnvClientID, tt.env)
+			t.Setenv(EnvAudius, tt.audiusEnv)
 			if tt.file != "" {
 				if err := os.Mkdir(filepath.Join(dir, "meowmux"), 0o700); err != nil {
 					t.Fatal(err)
@@ -33,13 +38,21 @@ func TestLoad(t *testing.T) {
 			}
 			cfg, err := Load()
 			if (err != nil) != tt.wantErr {
-				t.Fatalf("err = %v, wantErr %v", err, tt.wantErr)
+				t.Fatalf("Load err = %v, wantErr %v", err, tt.wantErr)
 			}
-			if !tt.wantErr && cfg.JamendoClientID != tt.want {
-				t.Errorf("got %q, want %q", cfg.JamendoClientID, tt.want)
+			if tt.wantErr {
+				return
 			}
-			if !tt.wantErr && cfg.Theme != tt.theme {
-				t.Errorf("theme = %q, want %q", cfg.Theme, tt.theme)
+			err = cfg.Check()
+			if (err != nil) != tt.wantCheckErr {
+				t.Fatalf("Check err = %v, wantCheckErr %v", err, tt.wantCheckErr)
+			}
+			if tt.wantCheckErr {
+				return
+			}
+			cfg.path = ""
+			if cfg != tt.want {
+				t.Errorf("got %+v, want %+v", cfg, tt.want)
 			}
 		})
 	}

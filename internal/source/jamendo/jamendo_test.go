@@ -128,3 +128,16 @@ func TestErrorKinds(t *testing.T) {
 		}
 	}
 }
+
+func TestLicenseName(t *testing.T) {
+	for url, want := range map[string]string{
+		"http://creativecommons.org/licenses/by-nc-nd/3.0/":  "CC BY-NC-ND 3.0",
+		"https://creativecommons.org/publicdomain/zero/1.0/": "CC0 1.0",
+		"https://example.com/license":                        "https://example.com/license",
+		"":                                                   "",
+	} {
+		if got := licenseName(url); got != want {
+			t.Errorf("licenseName(%q) = %q, want %q", url, got, want)
+		}
+	}
+}
