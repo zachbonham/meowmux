@@ -23,7 +23,7 @@ You need Linux with PulseAudio or PipeWire, and Go 1.26 or later.
    audius_api_key = "your-key-here"  # optional
    ```
 
-   The `JAMENDO_CLIENT_ID` and `AUDIUS_API_KEY` environment variables take priority over the file, and so does the `-source` flag. Audius also gives you a bearer token: meowmux never needs it, so keep it out of the config.
+   The `JAMENDO_CLIENT_ID` and `AUDIUS_API_KEY` environment variables take priority over the file, and so does the `-source` flag. `source` only picks where meowmux starts: with a Jamendo client ID, you can search either service from the search screen. Audius also gives you a bearer token: meowmux never needs it, so keep it out of the config.
 3. Build and run:
 
    ```bash
@@ -79,6 +79,7 @@ The `-theme` flag takes priority over the file. Every theme has a light and a da
 | Key | Action |
 |---|---|
 | `tab` | Switch between All, Title, Artist and Genre |
+| `ctrl+s` | Switch between Jamendo and Audius, when both are set up |
 | `↑` / `↓`, `pgup` / `pgdown` | Select a result |
 | `enter` | Play it, and queue the other results |
 | `esc` | Back to the player |

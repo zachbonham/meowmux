@@ -77,10 +77,10 @@ func run() error {
 		return nil
 	}
 	return play(ui.Options{
-		Load:   func(ctx context.Context) ([]source.Track, error) { return find(ctx, src, start, q) },
-		Search: src.Search,
-		Cover:  artwork.Fetch,
-		Theme:  cfg.Theme,
+		Load:     func(ctx context.Context) ([]source.Track, error) { return find(ctx, src, start, q) },
+		Services: services(cfg),
+		Cover:    artwork.Fetch,
+		Theme:    cfg.Theme,
 	}, float64(*volume)/100)
 }
 
@@ -98,6 +98,22 @@ func open(cfg config.Config) (source.Source, starter) {
 		t, err := j.Track(ctx, jamendo.DefaultTrackID)
 		return []source.Track{t}, err
 	}
+}
+
+// services lists every source that is set up, starting with the chosen one.
+// Audius needs no setup; Jamendo needs a client ID.
+func services(cfg config.Config) []ui.Service {
+	all := map[string]ui.Service{"audius": {Name: "Audius", Search: audius.New(cfg.AudiusAPIKey).Search}}
+	if cfg.JamendoClientID != "" {
+		all["jamendo"] = ui.Service{Name: "Jamendo", Search: jamendo.New(cfg.JamendoClientID).Search}
+	}
+	list := []ui.Service{all[cfg.Source]}
+	for _, name := range config.Sources {
+		if svc, ok := all[name]; ok && name != cfg.Source {
+			list = append(list, svc)
+		}
+	}
+	return list
 }
 
 // find returns at least one track, or an error.

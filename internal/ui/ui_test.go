@@ -69,10 +69,10 @@ func noCover(context.Context, string) (image.Image, error) { return nil, errors.
 
 func testOptions(audio Audio, tracks ...source.Track) Options {
 	return Options{
-		Audio:  audio,
-		Load:   func(context.Context) ([]source.Track, error) { return tracks, nil },
-		Search: func(context.Context, source.Query) ([]source.Track, error) { return nil, nil },
-		Cover:  noCover,
+		Audio:    audio,
+		Load:     func(context.Context) ([]source.Track, error) { return tracks, nil },
+		Services: []Service{{Name: "Jamendo", Search: func(context.Context, source.Query) ([]source.Track, error) { return nil, nil }}},
+		Cover:    noCover,
 	}
 }
 
@@ -93,14 +93,21 @@ func playing(t *testing.T, tracks ...source.Track) (Model, *fakeAudio) {
 		tracks = []source.Track{testTrack}
 	}
 	audio := &fakeAudio{volume: 0.8}
-	m := New(testOptions(audio, tracks...))
+	return startWith(t, testOptions(audio, tracks...)), audio
+}
+
+// startWith starts a model from opts, whose Audio must be a *fakeAudio, and
+// waits until it plays.
+func startWith(t *testing.T, opts Options) Model {
+	t.Helper()
+	m := New(opts)
 	m, _ = send(m, tea.WindowSizeMsg{Width: 100, Height: 24})
 	m, cmd := send(m, m.find()())
 	m, _ = send(m, cmd())
 	if m.state != statePlaying {
 		t.Fatalf("state = %v, want playing", m.state)
 	}
-	return m, audio
+	return m
 }
 
 func screen(m Model) string { return ansi.Strip(m.View().Content) }

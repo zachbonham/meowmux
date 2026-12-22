@@ -63,9 +63,10 @@ const (
 
 // searchBox is the search screen. Its contents are kept while it is closed.
 type searchBox struct {
-	find   func(context.Context, source.Query) ([]source.Track, error)
-	ctx    context.Context
-	cancel context.CancelFunc // stops the request in flight; may be nil
+	services []Service
+	service  int // index in services
+	ctx      context.Context
+	cancel   context.CancelFunc // stops the request in flight; may be nil
 
 	open    bool
 	input   textinput.Model
@@ -86,12 +87,12 @@ type (
 	}
 )
 
-func newSearchBox(ctx context.Context, find func(context.Context, source.Query) ([]source.Track, error)) searchBox {
+func newSearchBox(ctx context.Context, services []Service) searchBox {
 	in := textinput.New()
 	in.Prompt = "Search: "
 	in.Placeholder = "type to find music"
 	in.CharLimit = 100
-	return searchBox{find: find, ctx: ctx, input: in}
+	return searchBox{services: services, ctx: ctx, input: in}
 }
 
 func (s *searchBox) setStyles(st styles) {
@@ -99,6 +100,23 @@ func (s *searchBox) setStyles(st styles) {
 	ts := s.input.Styles()
 	ts.Focused, ts.Blurred, ts.Cursor.Color = state, state, st.progress
 	s.input.SetStyles(ts)
+}
+
+// serviceName is the selected service's name, or "" if there are none.
+func (s *searchBox) serviceName() string {
+	if len(s.services) == 0 {
+		return ""
+	}
+	return s.services[s.service].Name
+}
+
+// nextService selects the next service and searches it for the same text.
+func (s *searchBox) nextService() tea.Cmd {
+	if len(s.services) < 2 {
+		return nil
+	}
+	s.service = (s.service + 1) % len(s.services)
+	return s.changed()
 }
 
 func (s *searchBox) show() tea.Cmd {
@@ -132,7 +150,7 @@ func (s *searchBox) changed() tea.Cmd {
 // submit sends the search now.
 func (s *searchBox) submit() tea.Cmd {
 	text := strings.TrimSpace(s.input.Value())
-	if text == "" {
+	if text == "" || len(s.services) == 0 {
 		return nil
 	}
 	if s.cancel != nil {
@@ -142,7 +160,7 @@ func (s *searchBox) submit() tea.Cmd {
 	s.state, s.err = searchPending, nil
 	ctx, cancel := context.WithCancel(s.ctx)
 	s.cancel = cancel
-	id, find, q := s.id, s.find, s.filter.query(text)
+	id, find, q := s.id, s.services[s.service].Search, s.filter.query(text)
 	return func() tea.Msg {
 		tracks, err := find(ctx, q)
 		return resultsMsg{id, tracks, err}
@@ -184,14 +202,15 @@ func (s *searchBox) move(delta int) {
 }
 
 type searchKeyMap struct {
-	Play   key.Binding
-	Up     key.Binding
-	Down   key.Binding
-	PgUp   key.Binding
-	PgDown key.Binding
-	Filter key.Binding
-	Back   key.Binding
-	Quit   key.Binding
+	Play    key.Binding
+	Up      key.Binding
+	Down    key.Binding
+	PgUp    key.Binding
+	PgDown  key.Binding
+	Filter  key.Binding
+	Service key.Binding
+	Back    key.Binding
+	Quit    key.Binding
 }
 
 func defaultSearchKeys() searchKeyMap {
@@ -202,13 +221,15 @@ func defaultSearchKeys() searchKeyMap {
 		PgUp:   key.NewBinding(key.WithKeys("pgup")),
 		PgDown: key.NewBinding(key.WithKeys("pgdown")),
 		Filter: key.NewBinding(key.WithKeys("tab"), key.WithHelp("tab", "filter")),
-		Back:   key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "back")),
-		Quit:   key.NewBinding(key.WithKeys("ctrl+c")),
+		// Disabled unless there is more than one service.
+		Service: key.NewBinding(key.WithKeys("ctrl+s"), key.WithHelp("ctrl+s", "service"), key.WithDisabled()),
+		Back:    key.NewBinding(key.WithKeys("esc"), key.WithHelp("esc", "back")),
+		Quit:    key.NewBinding(key.WithKeys("ctrl+c")),
 	}
 }
 
 func (k searchKeyMap) ShortHelp() []key.Binding {
-	return []key.Binding{k.Play, k.Up, k.Filter, k.Back}
+	return []key.Binding{k.Play, k.Up, k.Filter, k.Service, k.Back}
 }
 
 func (k searchKeyMap) FullHelp() [][]key.Binding { return [][]key.Binding{k.ShortHelp()} }
@@ -230,6 +251,9 @@ func (m Model) handleSearchKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 		s.move(-m.resultRows())
 	case key.Matches(msg, m.searchKeys.PgDown):
 		s.move(m.resultRows())
+	case key.Matches(msg, m.searchKeys.Service):
+		cmd := s.nextService()
+		return m, cmd
 	case key.Matches(msg, m.searchKeys.Filter):
 		s.filter = (s.filter + 1) % filterCount
 		cmd := s.changed()
@@ -271,7 +295,8 @@ func (m Model) renderSearch() string {
 		}
 		filters = append(filters, st.Render(" "+f.String()+" "))
 	}
-	lines := []string{s.input.View(), strings.Join(filters, " ") + m.styles.muted.Render("  Music from Jamendo"), ""}
+	tabs := strings.Join(filters, " ") + "  " + m.renderServices()
+	lines := []string{s.input.View(), ansi.Truncate(tabs, width, "…"), ""}
 
 	rows := m.resultRows()
 	var body []string
@@ -305,6 +330,24 @@ func (m Model) renderSearch() string {
 	lines = append(lines, m.help.View(m.searchKeys))
 	x := (m.width - width) / 2
 	return lipgloss.NewStyle().PaddingLeft(x).Render(strings.Join(lines, "\n"))
+}
+
+// renderServices names the service in use, or lists them all with the
+// selected one highlighted when there is a choice.
+func (m Model) renderServices() string {
+	s := m.search
+	if len(s.services) < 2 {
+		return m.styles.muted.Render(joinNonEmpty(" ", "Music from", s.serviceName()))
+	}
+	parts := []string{m.styles.muted.Render("Music from")}
+	for i, svc := range s.services {
+		st := m.styles.muted
+		if i == s.service {
+			st = m.styles.selected
+		}
+		parts = append(parts, st.Render(" "+svc.Name+" "))
+	}
+	return strings.Join(parts, " ")
 }
 
 func (m Model) resultLine(t source.Track, selected bool, width int) string {

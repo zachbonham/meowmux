@@ -60,13 +60,20 @@ func (a playerAudio) Play(ctx context.Context, url string) (Playback, error) {
 // CoverFetcher downloads a cover image.
 type CoverFetcher func(ctx context.Context, url string) (image.Image, error)
 
+// Service is a music service the search screen can use.
+type Service struct {
+	Name   string // shown to the user, such as "Jamendo"
+	Search func(context.Context, source.Query) ([]source.Track, error)
+}
+
 // Options are the parts of the app the interface drives.
 type Options struct {
 	Audio Audio
 	// Load finds the tracks to play at startup. It returns at least one, or an error.
-	Load   func(context.Context) ([]source.Track, error)
-	Search func(context.Context, source.Query) ([]source.Track, error)
-	Cover  CoverFetcher
+	Load func(context.Context) ([]source.Track, error)
+	// Services are the music services to search; the first is selected.
+	Services []Service
+	Cover    CoverFetcher
 	// Theme names the colors to start with; unknown names get DefaultTheme.
 	Theme string
 }
@@ -123,12 +130,13 @@ func New(o Options) Model {
 		samples:    make([]float64, visualizer.WindowSize),
 		load:       o.Load,
 		fetch:      o.Cover,
-		search:     newSearchBox(ctx, o.Search),
+		search:     newSearchBox(ctx, o.Services),
 		searchKeys: defaultSearchKeys(),
 		keys:       defaultKeys(),
 		help:       help.New(),
 		progress:   progress.New(progress.WithoutPercentage(), progress.WithFillCharacters('━', '─')),
 	}
+	m.searchKeys.Service.SetEnabled(len(o.Services) > 1)
 	m.keys.Next.SetEnabled(false) // until there is a queue to move through
 	m.keys.Previous.SetEnabled(false)
 	m.theme = max(themeIndex(o.Theme), themeIndex(DefaultTheme))
