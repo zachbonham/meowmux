@@ -36,7 +36,24 @@ meowmux space rock
 meowmux -genre jazz
 meowmux -artist "PeerGynt Lobogris" -volume 50
 meowmux -title nebula -list    # print the results without playing
+meowmux -theme ember           # start with other colors
 ```
+
+### Themes
+
+| Theme | Colors |
+|---|---|
+| `charm` (default) | Charm's pink, purple and white, with green accents |
+| `catppuccin` | Catppuccin Latte or Mocha, to suit the terminal |
+| `ember` | Warm amber and rust on cream |
+
+Press `t` to try each one. To keep one, add it to `~/.config/meowmux/config.toml`:
+
+```toml
+theme = "ember"
+```
+
+The `-theme` flag takes priority over the file. Every theme has a light and a dark version, picked to match the terminal's background.
 
 ### Player keys
 
@@ -49,6 +66,7 @@ meowmux -title nebula -list    # print the results without playing
 | `+` / `-`, `↑` / `↓` | Volume |
 | `m` | Mute |
 | `r` | Restart the track, or retry after an error |
+| `t` | Next theme |
 | `q`, `ctrl+c` | Quit |
 
 ### Search keys

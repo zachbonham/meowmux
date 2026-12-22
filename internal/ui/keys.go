@@ -13,6 +13,7 @@ type keyMap struct {
 	VolumeUp   key.Binding
 	VolumeDown key.Binding
 	Mute       key.Binding
+	Theme      key.Binding
 	Quit       key.Binding
 }
 
@@ -28,13 +29,14 @@ func defaultKeys() keyMap {
 		VolumeUp:   key.NewBinding(key.WithKeys("+", "=", "up"), key.WithHelp("+/-", "volume")),
 		VolumeDown: key.NewBinding(key.WithKeys("-", "_", "down")),
 		Mute:       key.NewBinding(key.WithKeys("m"), key.WithHelp("m", "mute")),
+		Theme:      key.NewBinding(key.WithKeys("t"), key.WithHelp("t", "theme")),
 		Quit:       key.NewBinding(key.WithKeys("q", "ctrl+c"), key.WithHelp("q", "quit")),
 	}
 }
 
 // ShortHelp lists the most important keys first, as narrow windows cut the rest.
 func (k keyMap) ShortHelp() []key.Binding {
-	return []key.Binding{k.Search, k.Pause, k.Next, k.Back, k.VolumeUp, k.Quit, k.Mute, k.Restart}
+	return []key.Binding{k.Search, k.Pause, k.Next, k.Back, k.VolumeUp, k.Quit, k.Mute, k.Restart, k.Theme}
 }
 
 func (k keyMap) FullHelp() [][]key.Binding { return [][]key.Binding{k.ShortHelp()} }

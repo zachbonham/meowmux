@@ -10,26 +10,29 @@ Update this file when a milestone or decision changes.
 - [x] **4. Cover art**
 - [x] **5. Search and queue:** search screen, next/previous, auto-advance
 - [x] **6. Polish:** seeking, clear errors, small windows, README
+- [x] **7. Themes:** charm, catppuccin and ember, chosen with `-theme`, `theme` in the config file, or `t` while playing
 
 Still to check by eye and ear in a real terminal, as testing used an emulated one:
 
 - [ ] Cover art is sharp in Ghostty
 - [ ] Bars keep time with the music
 - [ ] Seeking and skipping sound clean
+- [ ] Each theme reads well on light and dark backgrounds
 
 ## Later
 
 Not started, and not in a decided order.
 
-- [ ] **Themes:** every color is already in `internal/ui/styles.go`
-- [ ] **Likes and playlists:** need Jamendo login (OAuth2) and write access, which Jamendo must approve for the app
+- [ ] **Likes and playlists:** planned through Audius sign-in (milestone A4). With Jamendo they would need login plus write access that Jamendo must approve
 - [ ] **macOS and Windows:** v1 is built and tested on Linux only
 - [ ] **License file:** needed before others can reuse the code
-- [ ] **Sharing without each user registering:** see "Sharing and other services" below
-- [ ] **Audius as a second source:** see below; it plugs in behind `source.Source`
-- [ ] **Focus mode:** endless music made in meowmux itself; see "Focus mode" below
+- [ ] **Sharing without each user registering:** Audius should solve this, as its API key can ship in the app; see "Audius" below
+- [ ] **Audius as a second source:** planned; see "Audius" below
+- [ ] **Focus mode (paused):** endless music made in meowmux itself; see "Focus mode" below
 
 ## Focus mode
+
+**Paused in December 2026.** The prototype "mostly works", but even the 10-minute version with changes got boring by about its midpoint. For now meowmux stays with Jamendo. Before picking this up again, decide whether the synth can be made interesting enough. If not, try a cloud generator instead (see the last finding below).
 
 Music for focus is a tool, not something to listen to closely. Focus mode makes it endlessly inside meowmux: a steady groove in a key and tempo you choose, with no service, account or model needed. Later, a short phrase such as "cosmic stoner beats" picks those settings.
 
@@ -60,8 +63,45 @@ Planned milestones, in order:
   - **Qwen2.5 0.5B:** pushed settings to their limits, for example 96 BPM for "sunday coffee", and ignored "no melody". It took about 7 seconds per phrase on the CPU.
   - **Qwen2.5 1.5B:** followed some words, but put almost everything at 84 BPM and chose keys at random. It took about 21 seconds per phrase on the CPU and barely fit on the 4 GB GPU.
   - **Steady across phrases:** clips made from different phrases measured within 0.2 LUFS of each other, so switching phrases doesn't jump the volume either.
-- **Where the prototype is:** `~/.cache/meowmux-poc/synth/main.go`, outside the repo and meant to be thrown away. Copy it in when F1 starts, before it is deleted.
+- **A first test of change over time (F4)** used a 10-minute C minor clip that changes one thing every 16 bars (about 50 seconds), never the same kind of change twice in a row:
+  - **Progression:** it moves between i–♭VII–♭VI, i–♭VI–♭VII and i–iv.
+  - **Riff:** it switches between three variants.
+  - **Beat:** it changes beat.
+  - **Lead:** it brings the lead in or out, fading over 4 bars.
+
+  Leaving the lead out lowered the level by about 0.7 dB, and i–iv raised it about 0.5 dB. A slow leveler on the master (at most ±2 dB, smoothed over about 4 seconds) keeps the whole clip within about 0.9 dB. The prototype renders it about 11 times faster than it plays. Not yet judged by ear.
+- **Where the prototype is:** `~/source/zachbonham/main.go` (the synth) and `~/source/zachbonham/phrase.py` (the keyword table and model comparison), outside the repo. Run the synth with `go run main.go -key C -evolve -seconds 600 -out x.wav`.
 - **Cloud generators** such as Google's Lyria RealTime (streaming music steered by text), ElevenLabs Music and Stable Audio have APIs and sound far more like recordings. They need a key, may cost money and give up working offline. Their terms and prices haven't been checked.
+
+## Audius
+
+A second music source, next to Jamendo, plugged in behind `source.Source`. Its API key can be shipped inside the app, so people could use meowmux without registering anything, and users can sign in for likes and playlists. Researched December 2026 from Audius's API spec and server code on GitHub, as their docs site didn't load.
+
+**How it works:**
+
+- **No server of ours.** Sign-in runs directly between meowmux and Audius, and audio streams straight from Audius's storage servers to the user. We pay for no bandwidth.
+- **Nothing cached**, the same as with Jamendo.
+- **Sign-in for a CLI:** meowmux listens on a fixed local address such as `http://127.0.0.1:47823/callback` and opens the browser at Audius's sign-in page with the API key and a PKCE code. After the user approves, it exchanges the returned code for tokens. No secret is involved. The redirect address must be registered in the Audius app settings and match exactly, port included, so register two or three ports in case one is busy. Over SSH, meowmux prints the sign-in link to open on another device.
+- **Tokens:** access tokens last 1 hour and refresh tokens 30 days. Keep them in a file only the user can read.
+
+**Limits:**
+
+- A registered API key gets 500,000 requests a month and 10 a second, unless Audius sets it differently.
+- The limit belongs to the app, not each user: requests made with a user's sign-in still count against our key.
+- Streaming costs one request per track; the audio itself isn't counted. At about 30 requests per listening hour, 500K covers roughly 16,000 listening hours a month across all users.
+- Requests sent with no API key are limited only by IP address, at 5 a second. Don't build on that.
+- **If usage nears the limit,** ask Audius to raise it. A server of ours wouldn't help, because tokens it handed out would still count against our key.
+
+**Planned milestones, in order:**
+
+- [ ] **A0. Terms:** read Audius's API terms for attribution, commercial use and anything else that applies before building.
+- [ ] **A1. Audius source:** search and streaming through `source.Source`, using the API key. Streams are MP3, so seeking, the visualizer and cover art should carry over.
+- [ ] **A2. Choosing a source:** pick Jamendo or Audius, for example on the search screen. Jamendo's credit rules apply only to Jamendo tracks.
+- [ ] **A3. Sign-in:** the flow above, plus signing out and refreshing tokens.
+- [ ] **A4. Likes and playlists:** for signed-in users, using the `write` scope.
+- [ ] **A5. Watching usage:** read the monthly requests remaining that Audius reports on each response, so we see the limit coming.
+
+**Sources:** [OpenAPI spec](https://api.audius.co/v1/swagger.yaml), [rate limiter](https://github.com/AudiusProject/api/blob/main/api/rate_limit_middleware.go), [OAuth server](https://github.com/AudiusProject/api/blob/main/api/v1_oauth.go), [request signing](https://github.com/AudiusProject/api/blob/main/api/request_helpers.go), [SDK sign-in client](https://github.com/AudiusProject/audius-protocol/blob/main/packages/sdk/src/sdk/oauth/OAuth.ts).
 
 ## Sharing and other services
 
@@ -73,7 +113,7 @@ Researched December 2026. Check again before building on any of it.
 
 | Service | Fit for meowmux |
 |---|---|
-| Audius | Best fit. Sign-in needs no secret, the API key is described as safe to ship in apps, and streams are MP3. Sources disagreed on details, so confirm sign-in, limits and terms first. |
+| Audius | Best fit, and now planned; see "Audius" above. |
 | Navidrome and other Subsonic-compatible servers, Jellyfin | Good fit for people who host their own music; one Subsonic integration covers several servers. |
 | Spotify | Not possible. Third-party apps can only control Spotify's own players, and since February 2026 new apps are capped at five approved Premium users. |
 | SoundCloud | Registering an app needs a paid Artist Pro plan, and not every track can be streamed. |
@@ -87,8 +127,14 @@ Researched December 2026. Check again before building on any of it.
 | Release builds don't include our client ID, for now | Jamendo's terms treat client IDs as personal; ask Jamendo before shipping one |
 | Music sources sit behind `source.Source` | Local files or another service can be added without changing the player |
 | Audio and covers stay in memory | Jamendo's terms restrict caching |
+| Audius is the next music source | Its API key can ship in the app, sign-in suits a CLI, and streams are MP3 |
+| No server of ours for sign-in or audio | Audius sign-in needs no secret, a server wouldn't raise the limit, and serving audio would cost bandwidth |
+| No caching of search results or track details, for now (December 2026) | Not wanted yet; streaming is most of the requests anyway |
+| Charm's colors are the default theme; Catppuccin, the first colors, stays as a choice (December 2026) | Charm's pink, purple, white and green suit an app built on its tools |
+| `t` changes the theme only until meowmux quits | Saving means writing to the config file, which holds the client ID; set `theme` there to keep one |
 | Cover art uses Bubble Tea's `tea.Image` | It picks real images or half-blocks to suit the terminal, so we maintain neither |
 | We index MP3 frames ourselves (`internal/player/frames.go`) | The MP3 library can only seek once the whole file has downloaded |
 | The bars lag the decoder by 100 ms (`latency` in `internal/player/player.go`) | Audio is decoded that far ahead of being heard |
 | Focus music comes from a synth written in Go, not an AI model | Local MusicGen ran slower than realtime and failed listening tests, larger models don't fit a 4 GB GPU, and a synth keeps the beat and the volume steady by design |
 | Focus music keeps a steady volume, and nothing enters later at a louder level | Changes in volume were the strongest complaint in listening tests |
+| Focus mode is paused; meowmux stays with Jamendo for now (December 2026) | The synth kept a good groove but got boring within 10 minutes, even with changes every 50 seconds |

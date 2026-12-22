@@ -34,6 +34,7 @@ func run() error {
 	flag.StringVar(&q.Genre, "genre", "", "search by genre")
 	list := flag.Bool("list", false, "list results without playing")
 	volume := flag.Int("volume", 80, "volume from 0 to 100")
+	theme := flag.String("theme", "", "colors: "+strings.Join(ui.ThemeNames(), ", ")+" (default from config, else "+ui.DefaultTheme+")")
 	flag.Usage = func() {
 		fmt.Fprintln(flag.CommandLine.Output(), "usage: meowmux [flags] [search text]\n\nWith no search, plays the default track.")
 		flag.PrintDefaults()
@@ -47,6 +48,12 @@ func run() error {
 	cfg, err := config.Load()
 	if err != nil {
 		return err
+	}
+	if *theme != "" {
+		cfg.Theme = *theme
+	}
+	if cfg.Theme != "" && !ui.HasTheme(cfg.Theme) {
+		return fmt.Errorf("unknown theme %q: choose one of %s", cfg.Theme, strings.Join(ui.ThemeNames(), ", "))
 	}
 	src := jamendo.New(cfg.JamendoClientID)
 	if *list {
@@ -63,6 +70,7 @@ func run() error {
 		Load:   func(ctx context.Context) ([]source.Track, error) { return find(ctx, src, q) },
 		Search: src.Search,
 		Cover:  artwork.Fetch,
+		Theme:  cfg.Theme,
 	}, float64(*volume)/100)
 }
 
