@@ -25,7 +25,7 @@ Not started, and not in a decided order.
 
 - [ ] **Likes and playlists:** planned through Audius sign-in (milestone A4). With Jamendo they would need login plus write access that Jamendo must approve
 - [ ] **macOS and Windows:** v1 is built and tested on Linux only
-- [ ] **License file:** needed before others can reuse the code
+- [x] **License file:** MIT
 - [ ] **Sharing without each user registering:** Audius should solve this, as its API key can ship in the app; see "Audius" below
 - [ ] **Audius as a second source:** planned; see "Audius" below
 - [ ] **Focus mode (paused):** endless music made in meowmux itself; see "Focus mode" below
@@ -133,6 +133,7 @@ Researched December 2026. Check again before building on any of it.
 | Charm's colors are the default theme; Catppuccin, the first colors, stays as a choice (December 2026) | Charm's pink, purple, white and green suit an app built on its tools |
 | `t` changes the theme only until meowmux quits | Saving means writing to the config file, which holds the client ID; set `theme` there to keep one |
 | Cover art uses Bubble Tea's `tea.Image` | It picks real images or half-blocks to suit the terminal, so we maintain neither |
+| MIT license (December 2026) | Lets others reuse the code freely, and suits a hobby project |
 | We index MP3 frames ourselves (`internal/player/frames.go`) | The MP3 library can only seek once the whole file has downloaded |
 | The bars lag the decoder by 100 ms (`latency` in `internal/player/player.go`) | Audio is decoded that far ahead of being heard |
 | Focus music comes from a synth written in Go, not an AI model | Local MusicGen ran slower than realtime and failed listening tests, larger models don't fit a 4 GB GPU, and a synth keeps the beat and the volume steady by design |

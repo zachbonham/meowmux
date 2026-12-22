@@ -102,3 +102,7 @@ MEOWMUX_LIVE=1 go test ./internal/player       # also streams a real track
 | `internal/config` | Config file and environment |
 
 See [ROADMAP.md](ROADMAP.md) for what is planned and why things are built this way.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
