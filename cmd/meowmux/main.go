@@ -19,6 +19,7 @@ import (
 	"github.com/zachbonham/meowmux/internal/source/audius"
 	"github.com/zachbonham/meowmux/internal/source/jamendo"
 	"github.com/zachbonham/meowmux/internal/ui"
+	"github.com/zachbonham/meowmux/internal/version"
 )
 
 func main() {
@@ -37,6 +38,7 @@ func run() error {
 	list := flag.Bool("list", false, "list results without playing")
 	volume := flag.Int("volume", 80, "volume from 0 to 100")
 	theme := flag.String("theme", "", "colors: "+strings.Join(ui.ThemeNames(), ", ")+" (default from config, else "+ui.DefaultTheme+")")
+	showVersion := flag.Bool("version", false, "print the version and exit")
 	flag.Usage = func() {
 		out := flag.CommandLine.Output()
 		fmt.Fprintln(out, "usage: meowmux [flags] [search text]\n\nWith no search, plays this week's trending tracks from Audius, or a default track from Jamendo.\n\nflags:")
@@ -44,6 +46,10 @@ func run() error {
 		fmt.Fprintf(out, "\nAudius's API Terms: %s\nAudius's Privacy Policy: %s\n", audius.TermsURL, audius.PrivacyURL)
 	}
 	flag.Parse()
+	if *showVersion {
+		fmt.Println(version.String())
+		return nil
+	}
 	q.Text = strings.Join(flag.Args(), " ")
 	if *volume < 0 || *volume > 100 {
 		return errors.New("volume must be from 0 to 100")

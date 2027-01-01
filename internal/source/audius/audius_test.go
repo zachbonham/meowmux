@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/zachbonham/meowmux/internal/source"
+	"github.com/zachbonham/meowmux/internal/version"
 )
 
 // Trimmed from real responses. The first title is altered to exercise
@@ -52,7 +53,7 @@ func TestSearch(t *testing.T) {
 	if req.URL.Path != "/tracks/search" {
 		t.Errorf("path = %s", req.URL.Path)
 	}
-	if ua := req.Header.Get("User-Agent"); ua != "meowmux" {
+	if ua := req.Header.Get("User-Agent"); ua != version.UserAgent {
 		t.Errorf("User-Agent = %q", ua)
 	}
 	for key, want := range map[string]string{"query": "space", "genre": "Lo-Fi", "limit": "100", "api_key": "secret-key", "app_name": ""} {

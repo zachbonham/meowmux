@@ -14,6 +14,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/zachbonham/meowmux/internal/version"
 )
 
 // fakeAuth imitates Audius's token, revoke and /me endpoints, including
@@ -47,7 +49,7 @@ func (f *fakeAuth) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	defer f.mu.Unlock()
 	var body map[string]string
 	if r.Method == http.MethodPost {
-		if r.Header.Get("User-Agent") != "meowmux" || r.Header.Get("Content-Type") != "application/json" {
+		if r.Header.Get("User-Agent") != version.UserAgent || r.Header.Get("Content-Type") != "application/json" {
 			f.t.Errorf("%s headers = %v", r.URL.Path, r.Header)
 		}
 		json.NewDecoder(r.Body).Decode(&body)

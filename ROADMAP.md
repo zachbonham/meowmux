@@ -139,7 +139,7 @@ Each release's date is in its changelog heading, such as `## [1.0.0] - 2026-12-2
 Planned milestones, in order:
 
 - [x] **R0. Changelog:** `CHANGELOG.md`, in the Keep a Changelog format. Each change adds its user-facing lines under "Unreleased", and a release renames that section to its version.
-- [ ] **R1. Versions:** `internal/version` gets a `Version` that release builds set with `-ldflags "-X …"`, and that `go install` builds read from `runtime/debug.ReadBuildInfo`; otherwise it's `dev`. Add `-version`, and send `meowmux/<version>` as the User-Agent.
+- [x] **R1. Versions:** `meowmux -version` prints the version, and requests send it as `meowmux/<version>`. Release builds set it with `-ldflags "-X github.com/zachbonham/meowmux/internal/version.release=1.0.0"`; `go install` at a tag reads it from Go's build info. Anything else is `dev`, and `-version` adds Go's name for the build, which holds the commit.
 - [ ] **R2. Release builds:** a GitHub Actions workflow runs GoReleaser on each tag, building binaries and a GitHub release whose notes come from the changelog.
 - [ ] **R3. First release:** tag `v1.0.0`, turning "Unreleased" in the changelog into `[1.0.0]`. Add an Install section to the README for Linux: the release download, and `go install github.com/zachbonham/meowmux/cmd/meowmux@latest`, with what Linux needs for sound.
 - [ ] **R4. Scoop:** a manifest in this repo, `bucket/meowmux.json`, that GoReleaser updates on each release, as [dvr-cli](https://github.com/zachbonham/dvr-cli) does. Add Windows to the README's Install section: `scoop bucket add meowmux https://github.com/zachbonham/meowmux`, then `scoop install meowmux`. Needs meowmux to work on Windows first; see "Windows" under "Later". A wider Scoop listing can come later.
