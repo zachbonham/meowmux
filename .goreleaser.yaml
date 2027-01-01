@@ -33,6 +33,21 @@ archives:
 checksum:
   name_template: checksums.txt
 
+# Commits the new version's Scoop manifest to main, so this repo is also the
+# Scoop bucket. Pre-releases are skipped.
+scoops:
+  - repository:
+      owner: zachbonham
+      name: meowmux
+      branch: main
+      token: "{{ .Env.GITHUB_TOKEN }}"
+    directory: bucket
+    homepage: https://github.com/zachbonham/meowmux
+    description: A terminal music player for free music, with cover art and a live visualizer.
+    license: MIT
+    commit_msg_template: "Scoop: meowmux {{ .Tag }}"
+    skip_upload: auto
+
 # Test builds, which are never published.
 snapshot:
   version_template: dev-{{ .ShortCommit }}
