@@ -4,7 +4,7 @@ The player shows cover art on the left, with the title, artist and a live audio 
 
 Use go, lipgloss, and bubbletea.
 
-v1 targets Linux, with cover art drawn by Bubble Tea (`tea.Image`): real images where the terminal supports them, half-blocks elsewhere.
+v1 targets Linux and Windows, with cover art drawn by Bubble Tea (`tea.Image`): real images where the terminal supports them, half-blocks elsewhere.
 
 Audius API terms: they allow caching only within a session, and tracks show artist, copyright, license and their Audius page. The optional API key comes from `AUDIUS_API_KEY` or `audius_api_key` in `~/.config/meowmux/config.toml`; never commit or print it, and never use Audius's bearer token in meowmux.
 

@@ -14,7 +14,7 @@ This gif shows real interactions with meowmux controls - the cover art doesn't r
 
 ## Setup
 
-You need Go 1.26 or later, and Linux with PulseAudio or PipeWire. Windows builds too, but is still being tested; use [Windows Terminal](https://aka.ms/terminal) there.
+You need Go 1.26 or later, and either Linux with PulseAudio or PipeWire, or Windows with [Windows Terminal](https://aka.ms/terminal).
 
 1. Pick a music service. To just play music from Audius, skip to step 3.
    - **Audius** (the default) works without registering. An API key from [api.audius.co/plans](https://api.audius.co/plans) is optional, but needed to sign in; without one, Audius limits requests by IP address.
