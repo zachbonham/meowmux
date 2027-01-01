@@ -4,6 +4,10 @@ version: 2
 
 project_name: meowmux
 
+before:
+  hooks:
+    - sh -c "scripts/licenses.sh > THIRD_PARTY_LICENSES.txt"
+
 builds:
   - main: ./cmd/meowmux
     binary: meowmux
@@ -24,6 +28,7 @@ archives:
       - LICENSE
       - README.md
       - CHANGELOG.md
+      - THIRD_PARTY_LICENSES.txt
 
 checksum:
   name_template: checksums.txt

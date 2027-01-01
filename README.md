@@ -147,4 +147,4 @@ See [ROADMAP.md](ROADMAP.md) for what is planned and why things are built this w
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). Release downloads also include `THIRD_PARTY_LICENSES.txt`, with the licenses of the libraries built into them.
