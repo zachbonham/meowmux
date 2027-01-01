@@ -6,6 +6,14 @@ meowmux has no releases yet. Until it does, changes are grouped by the day they 
 
 ## Unreleased
 
+### Added
+
+- `meowmux -version` prints the version. Builds that aren't releases say `dev`, followed by the commit they were built from when Go recorded it. Please include it when reporting a problem.
+
+### Changed
+
+- Requests to music services now include the version, as `meowmux/<version>`.
+
 ## 2026-12-22
 
 ### Added

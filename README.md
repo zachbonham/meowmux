@@ -46,6 +46,7 @@ meowmux -artist "Siding Spring" -volume 50
 meowmux -source jamendo -genre jazz    # needs a Jamendo client ID
 meowmux -title nebula -list    # print the results without playing
 meowmux -theme ember           # start with other colors
+meowmux -version               # print the version, for reporting problems
 ```
 
 ### Themes
@@ -133,6 +134,7 @@ MEOWMUX_LIVE=1 go test ./internal/player       # also streams real tracks from b
 | `internal/artwork` | Downloads covers |
 | `internal/ui` | The Bubble Tea interface |
 | `internal/config` | Config file and environment |
+| `internal/version` | The version, and the User-Agent sent with requests |
 
 See [ROADMAP.md](ROADMAP.md) for what is planned and why things are built this way.
 
