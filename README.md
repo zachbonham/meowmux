@@ -136,6 +136,13 @@ MEOWMUX_LIVE=1 go test ./internal/player       # also streams real tracks from b
 | `internal/config` | Config file and environment |
 | `internal/version` | The version, and the User-Agent sent with requests |
 
+### Releasing
+
+1. In `CHANGELOG.md`, add a heading such as `## [1.0.0] - 2027-01-31` under "Unreleased", so the changes below it belong to that version. Merge that to `main`.
+2. Tag that commit and push the tag: `git tag v1.0.0`, then `git push origin v1.0.0`.
+
+The release workflow then tests, builds for Linux and Windows with [GoReleaser](https://goreleaser.com), and publishes a GitHub release with that section as its notes. Every pull request makes the same builds without publishing them; download them from its CI run, under "Artifacts".
+
 See [ROADMAP.md](ROADMAP.md) for what is planned and why things are built this way.
 
 ## License
