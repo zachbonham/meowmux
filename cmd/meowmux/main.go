@@ -83,11 +83,12 @@ func run() error {
 		return nil
 	}
 	opts := ui.Options{
-		Load:     func(ctx context.Context) ([]source.Track, error) { return find(ctx, src, start, q) },
-		Services: services(cfg),
-		Cover:    artwork.Fetch,
-		Theme:    cfg.Theme,
-		OpenURL:  openBrowser,
+		Load:      func(ctx context.Context) ([]source.Track, error) { return find(ctx, src, start, q) },
+		Services:  services(cfg),
+		Cover:     artwork.Fetch,
+		Theme:     cfg.Theme,
+		SaveTheme: cfg.SaveTheme,
+		OpenURL:   openBrowser,
 	}
 	var acct *account
 	if cfg.AudiusAPIKey != "" {

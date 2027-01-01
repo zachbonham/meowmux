@@ -6,6 +6,13 @@ New changes collect under "Unreleased" until the next release. Releases follow [
 
 ## Unreleased
 
+## [1.2.0] - 2027-01-01
+
+### Added
+
+- **Your theme is remembered.** Pick one with `t` and meowmux starts with it next time. It's saved as `theme` in the config file, and the rest of the file stays as it is. A theme given with `-theme` is for that run only.
+- Pressing `t` shows the theme's name for a few seconds, and then it fades away.
+
 ## [1.1.0] - 2027-01-01
 
 ### Added
@@ -65,5 +72,6 @@ Most recently:
 - Cover art, as a sharp image in terminals that support one and colored blocks elsewhere.
 - Clear error messages, and a layout that fits small windows.
 
+[1.2.0]: https://github.com/zachbonham/meowmux/releases/tag/v1.2.0
 [1.1.0]: https://github.com/zachbonham/meowmux/releases/tag/v1.1.0
 [1.0.0]: https://github.com/zachbonham/meowmux/releases/tag/v1.0.0
