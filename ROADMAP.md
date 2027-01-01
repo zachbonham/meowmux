@@ -30,7 +30,7 @@ Not started, and not in a decided order.
 - [x] **License file:** MIT
 - [ ] **Sharing without each user registering:** Audius should solve this, as its API key can ship in the app; see "Audius" below
 - [x] **Audius as a second source:** see "Audius" below
-- [ ] **Releases:** versions, `go install` and Scoop; see "Releases" below
+- [x] **Releases:** versions, `go install` and Scoop; see "Releases" below
 - [ ] **Focus mode (paused):** endless music made in meowmux itself; see "Focus mode" below
 
 ## Focus mode
@@ -143,7 +143,7 @@ Planned milestones, in order:
 - [x] **R1. Versions:** `meowmux -version` prints the version, and requests send it as `meowmux/<version>`. Release builds set it with `-ldflags "-X github.com/zachbonham/meowmux/internal/version.release=1.0.0"`; `go install` at a tag reads it from Go's build info. Anything else is `dev`, and `-version` adds Go's name for the build, which holds the commit.
 - [x] **R2. Release builds:** pushing a `v*` tag runs GoReleaser, which builds for Linux and Windows (amd64 and arm64) and publishes a GitHub release. Its notes are that version's section of the changelog (`scripts/release-notes.sh`), and the release fails without one. CI runs the tests on Linux and Windows, and keeps the same builds as downloads to try before a release. Each download includes the licenses of Go and the libraries built in (`scripts/licenses.sh`), collected at build time so the list can't go stale. macOS is left out until someone has tried it. Steps are under "Releasing" in the README.
 - [x] **R3. First release:** `v1.0.0`, for Linux and Windows (January 2027). The README's Install section covers the release downloads and `go install github.com/zachbonham/meowmux/cmd/meowmux@latest`.
-- [ ] **R4. Scoop:** a manifest in this repo, `bucket/meowmux.json`, that GoReleaser updates on each release, as [dvr-cli](https://github.com/zachbonham/dvr-cli) does. Add Windows to the README's Install section: `scoop bucket add meowmux https://github.com/zachbonham/meowmux`, then `scoop install meowmux`. A wider Scoop listing can come later.
+- [x] **R4. Scoop:** this repo is a Scoop bucket (January 2027). GoReleaser commits `bucket/meowmux.json` to `main` on each release, as [dvr-cli](https://github.com/zachbonham/dvr-cli) does; the one for `v1.0.0` was added by hand. Steps are under "Install" in the README. A wider Scoop listing can come later.
 
 ## Sharing and other services
 

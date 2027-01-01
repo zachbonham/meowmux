@@ -31,7 +31,16 @@ If your shell can't find `meowmux` afterwards, add `~/.local/bin` to your `PATH`
 
 ### Windows
 
-Use [Windows Terminal](https://aka.ms/terminal). Download the `windows_amd64` zip, or `windows_arm64` for ARM, from the [latest release](https://github.com/zachbonham/meowmux/releases/latest), extract it, and run `.\meowmux.exe` from that folder. meowmux isn't signed, so Windows may warn you the first time.
+Use [Windows Terminal](https://aka.ms/terminal). With [Scoop](https://scoop.sh):
+
+```powershell
+scoop bucket add meowmux https://github.com/zachbonham/meowmux
+scoop install meowmux
+```
+
+`scoop update meowmux` gets new versions.
+
+Without Scoop, download the `windows_amd64` zip, or `windows_arm64` for ARM, from the [latest release](https://github.com/zachbonham/meowmux/releases/latest), extract it, and run `.\meowmux.exe` from that folder. meowmux isn't signed, so Windows may warn you the first time.
 
 ### With Go
 
@@ -167,7 +176,7 @@ MEOWMUX_LIVE=1 go test ./internal/player       # also streams real tracks from b
 1. In `CHANGELOG.md`, add a heading such as `## [1.0.0] - 2027-01-31` under "Unreleased", so the changes below it belong to that version. Merge that to `main`.
 2. Tag that commit and push the tag: `git tag v1.0.0`, then `git push origin v1.0.0`.
 
-The release workflow then tests, builds for Linux and Windows with [GoReleaser](https://goreleaser.com), and publishes a GitHub release with that section as its notes. Every pull request makes the same builds without publishing them; download them from its CI run, under "Artifacts".
+The release workflow then tests, builds for Linux and Windows with [GoReleaser](https://goreleaser.com), publishes a GitHub release with that section as its notes, and commits the new version to the Scoop manifest, `bucket/meowmux.json`, on `main`. Every pull request makes the same builds without publishing them; download them from its CI run, under "Artifacts".
 
 See [ROADMAP.md](ROADMAP.md) for what is planned and why things are built this way.
 

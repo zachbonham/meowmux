@@ -6,6 +6,10 @@ New changes collect under "Unreleased" until the next release. Releases follow [
 
 ## Unreleased
 
+### Added
+
+- Installing and updating with [Scoop](https://scoop.sh) on Windows.
+
 ## [1.0.0] - 2027-01-01
 
 The first release of meowmux, a terminal music player for free music from Audius and, optionally, Jamendo. It has search, a queue, cover art, a live visualizer, themes and Audius sign-in, and runs on Linux and Windows. The [README](https://github.com/zachbonham/meowmux#install) covers installing it, and the [changelog](https://github.com/zachbonham/meowmux/blob/main/CHANGELOG.md) lists everything from before this release.
