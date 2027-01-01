@@ -6,8 +6,11 @@ New changes collect under "Unreleased" until the next release. Releases follow [
 
 ## Unreleased
 
+## [1.1.0] - 2027-01-01
+
 ### Added
 
+- A new theme, **`heroku`**: deep purple and lavender, after Heroku's look around 2012. Press `t` to reach it, or set `theme = "heroku"`.
 - Installing and updating with [Scoop](https://scoop.sh) on Windows.
 
 ## [1.0.0] - 2027-01-01
@@ -62,4 +65,5 @@ Most recently:
 - Cover art, as a sharp image in terminals that support one and colored blocks elsewhere.
 - Clear error messages, and a layout that fits small windows.
 
+[1.1.0]: https://github.com/zachbonham/meowmux/releases/tag/v1.1.0
 [1.0.0]: https://github.com/zachbonham/meowmux/releases/tag/v1.0.0

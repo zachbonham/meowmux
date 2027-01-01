@@ -10,7 +10,7 @@ Update this file when a milestone or decision changes.
 - [x] **4. Cover art**
 - [x] **5. Search and queue:** search screen, next/previous, auto-advance
 - [x] **6. Polish:** seeking, clear errors, small windows, README
-- [x] **7. Themes:** charm, catppuccin and ember, chosen with `-theme`, `theme` in the config file, or `t` while playing
+- [x] **7. Themes:** charm, catppuccin and ember, and later heroku, chosen with `-theme`, `theme` in the config file, or `t` while playing
 
 Still to check by eye and ear in a real terminal, as testing used an emulated one:
 
