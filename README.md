@@ -14,12 +14,12 @@ This gif shows real interactions with meowmux controls - the cover art doesn't r
 
 ## Setup
 
-You need Linux with PulseAudio or PipeWire, and Go 1.26 or later.
+You need Go 1.26 or later, and Linux with PulseAudio or PipeWire. Windows builds too, but is still being tested; use [Windows Terminal](https://aka.ms/terminal) there.
 
 1. Pick a music service. To just play music from Audius, skip to step 3.
    - **Audius** (the default) works without registering. An API key from [api.audius.co/plans](https://api.audius.co/plans) is optional, but needed to sign in; without one, Audius limits requests by IP address.
    - **Jamendo** (optional) needs a client ID. Create a free app at [devportal.jamendo.com](https://devportal.jamendo.com) to get one. Without a client ID, meowmux doesn't offer Jamendo.
-2. Put any choices in `~/.config/meowmux/config.toml`:
+2. Put any choices in the config file, `~/.config/meowmux/config.toml` on Linux or `%AppData%\meowmux\config.toml` on Windows:
 
    ```toml
    audius_api_key = "your-key-here"    # only needed to sign in
@@ -32,7 +32,7 @@ You need Linux with PulseAudio or PipeWire, and Go 1.26 or later.
 
    ```bash
    go build ./cmd/meowmux
-   ./meowmux
+   ./meowmux    # meowmux.exe on Windows
    ```
 
 ## Usage
@@ -57,7 +57,7 @@ meowmux -version               # print the version, for reporting problems
 | `catppuccin` | Catppuccin Latte or Mocha, to suit the terminal |
 | `ember` | Warm amber and rust on cream |
 
-Press `t` to try each one. To keep one, add it to `~/.config/meowmux/config.toml`:
+Press `t` to try each one. To keep one, add it to the config file:
 
 ```toml
 theme = "ember"

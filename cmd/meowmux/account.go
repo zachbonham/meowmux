@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"os/exec"
+	"runtime"
 	"sync"
 	"time"
 
@@ -88,13 +89,29 @@ func (u userSession) SignOut(ctx context.Context) error {
 // openBrowser opens url with the desktop's default browser. Over SSH, or
 // without a display, it does nothing, and the user opens the link shown.
 func openBrowser(url string) error {
-	if os.Getenv("SSH_CONNECTION") != "" || os.Getenv("DISPLAY") == "" && os.Getenv("WAYLAND_DISPLAY") == "" {
-		return errors.New("no local browser")
+	args, err := browserCommand(runtime.GOOS, os.Getenv, url)
+	if err != nil {
+		return err
 	}
-	cmd := exec.Command("xdg-open", url)
+	cmd := exec.Command(args[0], args[1:]...)
 	if err := cmd.Start(); err != nil {
 		return err
 	}
 	go cmd.Wait()
 	return nil
 }
+
+func browserCommand(goos string, getenv func(string) string, url string) ([]string, error) {
+	switch {
+	case getenv("SSH_CONNECTION") != "":
+		return nil, errNoBrowser
+	case goos == "windows":
+		// Not "cmd /c start", which would cut the URL at its first "&".
+		return []string{"rundll32", "url.dll,FileProtocolHandler", url}, nil
+	case getenv("DISPLAY") == "" && getenv("WAYLAND_DISPLAY") == "":
+		return nil, errNoBrowser
+	}
+	return []string{"xdg-open", url}, nil
+}
+
+var errNoBrowser = errors.New("no local browser")
