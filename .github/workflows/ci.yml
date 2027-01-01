@@ -54,6 +54,11 @@ jobs:
       - name: Check the Linux build runs
         run: ./dist/meowmux_linux_amd64_v1/meowmux -version
 
+      - name: Check the downloads include the library licenses
+        run: |
+          for f in dist/*.tar.gz; do tar -xOf "$f" THIRD_PARTY_LICENSES.txt | grep -q bubbletea; done
+          for f in dist/*.zip; do unzip -p "$f" THIRD_PARTY_LICENSES.txt | grep -q bubbletea; done
+
       - uses: actions/upload-artifact@v7
         with:
           name: meowmux-builds
