@@ -1,19 +1,19 @@
 {
-    "version": "1.0.0",
+    "version": "1.1.0",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/zachbonham/meowmux/releases/download/v1.0.0/meowmux_1.0.0_windows_amd64.zip",
+            "url": "https://github.com/zachbonham/meowmux/releases/download/v1.1.0/meowmux_1.1.0_windows_amd64.zip",
             "bin": [
                 "meowmux.exe"
             ],
-            "hash": "bb29b5054ea52a08cac4653bf60e8f02f2ebd5227e2cfb24f1212d8bf0291246"
+            "hash": "1fee82454cf2ffb203eb9f0dff527bddd8c2506b1aa3a6acb3ae8e12e493445e"
         },
         "arm64": {
-            "url": "https://github.com/zachbonham/meowmux/releases/download/v1.0.0/meowmux_1.0.0_windows_arm64.zip",
+            "url": "https://github.com/zachbonham/meowmux/releases/download/v1.1.0/meowmux_1.1.0_windows_arm64.zip",
             "bin": [
                 "meowmux.exe"
             ],
-            "hash": "8660f743dbe072dfd0701f7ec51d5199b762f2984e4d19bba6bfd641b6ecd498"
+            "hash": "45a48a8f91432382beed8b0133845159a5f30c0e257b2b67e24225a2e3d6e75f"
         }
     },
     "homepage": "https://github.com/zachbonham/meowmux",
