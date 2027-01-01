@@ -8,6 +8,7 @@ meowmux has no releases yet. Until it does, changes are grouped by the day they 
 
 ### Added
 
+- **Windows support**, in Windows Terminal.
 - `meowmux -version` prints the version. Builds that aren't releases say `dev`, followed by the commit they were built from when Go recorded it. Please include it when reporting a problem.
 
 ### Changed

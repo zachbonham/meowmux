@@ -24,7 +24,8 @@ Still to check by eye and ear in a real terminal, as testing used an emulated on
 Not started, and not in a decided order.
 
 - [ ] **Likes and playlists:** planned through Audius sign-in (milestone A4). With Jamendo they would need login plus write access that Jamendo must approve
-- [ ] **Windows:** it builds, and its tests pass in CI (January 2027), but nobody has run it yet. Sound, cover art, resizing and sign-in need testing in Windows Terminal. Known gap: a dropped connection is reported as "Can't reach the music service", as Windows has its own error code for it
+- [x] **Windows:** sound, cover art, the visualizer, resizing and sign-in were tested by hand in Windows Terminal (January 2027), and its tests run in CI
+- [ ] **Dropped connections on Windows:** these are reported as "Can't reach the music service", as Windows has its own error code for them
 - [ ] **macOS:** it also compiles unchanged, and hasn't been run
 - [x] **License file:** MIT
 - [ ] **Sharing without each user registering:** Audius should solve this, as its API key can ship in the app; see "Audius" below
@@ -128,7 +129,7 @@ Three documents apply: the [API Terms](https://audius.co/documents/ApiTerms.pdf)
 
 Planned December 2026. Until there are releases, people build meowmux from source, and [CHANGELOG.md](CHANGELOG.md) groups changes by the day they reached `main`.
 
-**Versions follow [semantic versioning](https://semver.org), starting at `v1.0.0`**, as v1 is feature complete. Likes and playlists, Windows and macOS are features added later. For an app with no code others build on:
+**Versions follow [semantic versioning](https://semver.org), starting at `v1.0.0`**, as v1 is feature complete. Likes and playlists, and macOS, are features added later. For an app with no code others build on:
 
 - a **minor** release (1.1.0) adds features;
 - a **patch** release (1.1.1) only fixes things;
@@ -141,8 +142,8 @@ Planned milestones, in order:
 - [x] **R0. Changelog:** `CHANGELOG.md`, in the Keep a Changelog format. Each change adds its user-facing lines under "Unreleased", and a release renames that section to its version.
 - [x] **R1. Versions:** `meowmux -version` prints the version, and requests send it as `meowmux/<version>`. Release builds set it with `-ldflags "-X github.com/zachbonham/meowmux/internal/version.release=1.0.0"`; `go install` at a tag reads it from Go's build info. Anything else is `dev`, and `-version` adds Go's name for the build, which holds the commit.
 - [x] **R2. Release builds:** pushing a `v*` tag runs GoReleaser, which builds for Linux and Windows (amd64 and arm64) and publishes a GitHub release. Its notes are that version's section of the changelog (`scripts/release-notes.sh`), and the release fails without one. CI runs the tests on Linux and Windows, and keeps the same builds as downloads to try before a release. Each download includes the licenses of Go and the libraries built in (`scripts/licenses.sh`), collected at build time so the list can't go stale. macOS is left out until someone has tried it. Steps are under "Releasing" in the README.
-- [ ] **R3. First release:** tag `v1.0.0`, turning "Unreleased" in the changelog into `[1.0.0]`. Add an Install section to the README for Linux: the release download, and `go install github.com/zachbonham/meowmux/cmd/meowmux@latest`, with what Linux needs for sound. Before tagging, decide whether to leave Windows out if it is still untested.
-- [ ] **R4. Scoop:** a manifest in this repo, `bucket/meowmux.json`, that GoReleaser updates on each release, as [dvr-cli](https://github.com/zachbonham/dvr-cli) does. Add Windows to the README's Install section: `scoop bucket add meowmux https://github.com/zachbonham/meowmux`, then `scoop install meowmux`. Needs meowmux to work on Windows first; see "Windows" under "Later". A wider Scoop listing can come later.
+- [ ] **R3. First release:** tag `v1.0.0`, turning "Unreleased" in the changelog into `[1.0.0]`. Add an Install section to the README for Linux: the release download, and `go install github.com/zachbonham/meowmux/cmd/meowmux@latest`, with what Linux needs for sound. It includes the Windows builds, which have been tested by hand.
+- [ ] **R4. Scoop:** a manifest in this repo, `bucket/meowmux.json`, that GoReleaser updates on each release, as [dvr-cli](https://github.com/zachbonham/dvr-cli) does. Add Windows to the README's Install section: `scoop bucket add meowmux https://github.com/zachbonham/meowmux`, then `scoop install meowmux`. A wider Scoop listing can come later.
 
 ## Sharing and other services
 
