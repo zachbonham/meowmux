@@ -4,6 +4,7 @@ package ui
 import (
 	"context"
 	"image"
+	"image/color"
 	"math"
 	"slices"
 	"time"
@@ -76,6 +77,9 @@ type Options struct {
 	Cover    CoverFetcher
 	// Theme names the colors to start with; unknown names get DefaultTheme.
 	Theme string
+	// SaveTheme remembers a theme picked with the theme key, for next time. It
+	// may be nil.
+	SaveTheme func(name string) error
 	// Account offers signing in; nil hides it.
 	Account *Account
 	// OpenURL opens a link in the user's browser. It may be nil.
@@ -117,8 +121,12 @@ type Model struct {
 	width, height int
 	keys          keyMap
 	styles        styles
-	theme         int  // index in themes
-	dark          bool // whether the terminal background is dark
+	theme         int         // index in themes
+	dark          bool        // whether the terminal background is dark
+	background    color.Color // the terminal's; nil until it says
+	saveTheme     func(name string) error
+	themeUnsaved  bool // whether the theme was picked but not saved yet
+	notice        notice
 	searchKeys    searchKeyMap
 	search        searchBox
 	accountKeys   accountKeyMap
@@ -144,6 +152,7 @@ func New(o Options) Model {
 		account:     newAccountBox(ctx, o.Account, o.OpenURL),
 		accountKeys: defaultAccountKeys(),
 		keys:        defaultKeys(),
+		saveTheme:   o.SaveTheme,
 		help:        help.New(),
 		progress:    progress.New(progress.WithoutPercentage(), progress.WithFillCharacters('━', '─')),
 	}
@@ -230,11 +239,20 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case tea.ImageSupportMsg:
 		m.cellWidth, m.cellHeight = msg.CellWidth, msg.CellHeight
 	case tea.BackgroundColorMsg:
-		m.dark = msg.IsDark()
+		m.dark, m.background = msg.IsDark(), msg.Color
 		m.applyTheme()
 	case tickMsg:
-		next := m.animate(time.Time(msg))
-		return m, tick(next)
+		now := time.Time(msg)
+		save := m.ageNotice(now.Sub(m.lastTick))
+		next := m.animate(now)
+		if m.notice.fading() {
+			next = frameInterval
+		}
+		return m, tea.Batch(tick(next), save)
+	case themeSavedMsg:
+		if msg.err != nil {
+			m.notice = notice{text: "Couldn't save the theme", failed: true}
+		}
 
 	case foundMsg:
 		if len(m.queue) > 0 {
@@ -325,8 +343,7 @@ func (m Model) handleKey(msg tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 			return m.restart()
 		}
 	case key.Matches(msg, m.keys.Theme):
-		m.theme = (m.theme + 1) % len(themes)
-		m.applyTheme()
+		m.nextTheme()
 	case key.Matches(msg, m.keys.Restart):
 		return m.restart()
 	case key.Matches(msg, m.keys.Back):
@@ -362,6 +379,9 @@ func (m Model) quit() (tea.Model, tea.Cmd) {
 		m.playback.Stop()
 	}
 	m.cancel()
+	if save := m.flushTheme(); save != nil {
+		return m, tea.Sequence(save, tea.Quit)
+	}
 	return m, tea.Quit
 }
 

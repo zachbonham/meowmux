@@ -80,6 +80,13 @@ func (m Model) render() (string, *tea.Image) {
 
 	m.help.SetWidth(max(m.width-2, 1))
 	helpLine := lipgloss.PlaceHorizontal(m.width, lipgloss.Center, m.help.View(m.keys))
+	if n := m.renderNotice(); n != "" {
+		if y+bodyHeight < mainHeight { // the line above the help is free
+			main = main[:strings.LastIndex(main, "\n")+1] + n
+		} else {
+			helpLine = n
+		}
+	}
 	return m.fit(main + "\n" + helpLine), cover
 }
 

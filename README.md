@@ -99,13 +99,13 @@ meowmux -version               # print the version, for reporting problems
 | `ember` | Warm amber and rust on cream |
 | `heroku` | Deep purple and lavender, after Heroku around 2012 |
 
-Press `t` to try each one. To keep one, add it to the config file:
+Press `t` to try each one; its name shows for a few seconds. meowmux remembers the one you settle on, by saving it in the config file:
 
 ```toml
 theme = "ember"
 ```
 
-The `-theme` flag takes priority over the file. Every theme has a light and a dark version, picked to match the terminal's background.
+Nothing else in the file changes. The `-theme` flag takes priority over the file, for that run only. Every theme has a light and a dark version, picked to match the terminal's background.
 
 ## Controls
 
@@ -122,7 +122,7 @@ Each screen lists its main keys along its bottom edge. This is the full list.
 | `+` / `-`, `↑` / `↓` | Volume up or down (`=` and `_` work too) |
 | `m` | Mute or unmute |
 | `r` | Restart the track, or retry after an error |
-| `t` | Next theme |
+| `t` | Next theme; it's remembered for next time |
 | `a` | Open the Audius account screen; needs an Audius API key |
 | `q`, `ctrl+c` | Quit |
 
@@ -159,7 +159,7 @@ Pressing `a` in the player opens this screen and starts signing in.
 - **Audius's API** is free, and its tracks are covered by the [Open Music License](https://audius.org/open-music-license.pdf) unless they name their own. The player shows each track's artist, copyright, license and Audius page. Using Audius through meowmux means agreeing to its [API Terms](https://audius.co/documents/ApiTerms.pdf) and [Privacy Policy](https://audius.co/legal/privacy-policy).
 - **Signing in to Audius** opens Audius's sign-in page in your browser, which then returns to meowmux at `http://127.0.0.1:47823/callback` (or port 47824 or 47825 if that one is busy). If your Audius app lists redirect URIs in its settings, add those three. Over SSH, press `ctrl+l` on the account screen to copy the link, sign in on any device, then paste the address the browser ends up on. You stay signed in only while meowmux runs.
 - **Jamendo's API** is free for non-commercial use only, with a monthly request limit. Each track has its own Creative Commons license, shown in the player.
-- **Nothing is saved to disk.** Audio and covers stay in memory, as both services' terms restrict caching.
+- **No music is saved to disk.** Audio and covers stay in memory, as both services' terms restrict caching.
 
 ## Development
 

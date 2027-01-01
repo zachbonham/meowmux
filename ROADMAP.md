@@ -24,8 +24,8 @@ Still to check by eye and ear in a real terminal, as testing used an emulated on
 Not started, and not in a decided order.
 
 - [ ] **Likes and playlists:** planned through Audius sign-in (milestone A4). With Jamendo they would need login plus write access that Jamendo must approve
-- [ ] **Remember the theme:** a theme picked with `t` is saved as `theme` in the config file, so meowmux starts with it next time; today that line has to be added by hand. Saving must keep the rest of the file as it is, including comments and keys, and create the file if there is none. A theme given with `-theme` is for that run only, and isn't saved
-- [ ] **Show the theme's name:** pressing `t` shows the new theme's name on screen for a few seconds, then it fades away. Pressing `t` again shows the next name and restarts the time
+- [x] **Remember the theme:** a theme picked with `t` is saved as `theme` in the config file once its name has faded, or on quitting. Only that line changes, which is checked before the file is replaced (`internal/config/save.go`). A theme given with `-theme` isn't saved
+- [x] **Show the theme's name:** pressing `t` shows it above the key help for three seconds, fading at the end (`internal/ui/notice.go`)
 - [x] **Windows:** sound, cover art, the visualizer, resizing and sign-in were tested by hand in Windows Terminal (January 2027), and its tests run in CI
 - [ ] **Dropped connections on Windows:** these are reported as "Can't reach the music service", as Windows has its own error code for them
 - [ ] **macOS:** it also compiles unchanged, and hasn't been run
