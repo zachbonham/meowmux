@@ -31,7 +31,8 @@ type Config struct {
 	path            string
 }
 
-// Path returns the config file location, normally ~/.config/meowmux/config.toml.
+// Path returns the config file location, normally ~/.config/meowmux/config.toml,
+// or %AppData%\meowmux\config.toml on Windows.
 func Path() (string, error) {
 	dir, err := os.UserConfigDir()
 	if err != nil {

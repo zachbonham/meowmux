@@ -14,6 +14,10 @@ meowmux has no releases yet. Until it does, changes are grouped by the day they 
 
 - Requests to music services now include the version, as `meowmux/<version>`.
 
+### Fixed
+
+- Signing in to Audius on Windows now opens the browser.
+
 ## 2026-12-22
 
 ### Added

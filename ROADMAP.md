@@ -24,7 +24,7 @@ Still to check by eye and ear in a real terminal, as testing used an emulated on
 Not started, and not in a decided order.
 
 - [ ] **Likes and playlists:** planned through Audius sign-in (milestone A4). With Jamendo they would need login plus write access that Jamendo must approve
-- [ ] **Windows:** it compiles unchanged (January 2027) but hasn't been run. Opening the browser for sign-in is Linux-only code, and the README needs the config file's Windows path, `%AppData%\meowmux\config.toml`. Sound, cover art, resizing and sign-in need testing in Windows Terminal
+- [ ] **Windows:** it builds, and its tests pass in CI (January 2027), but nobody has run it yet. Sound, cover art, resizing and sign-in need testing in Windows Terminal. Known gap: a dropped connection is reported as "Can't reach the music service", as Windows has its own error code for it
 - [ ] **macOS:** it also compiles unchanged, and hasn't been run
 - [x] **License file:** MIT
 - [ ] **Sharing without each user registering:** Audius should solve this, as its API key can ship in the app; see "Audius" below
