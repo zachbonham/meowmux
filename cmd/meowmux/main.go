@@ -1,4 +1,4 @@
-// Command meowmux is a terminal music player for Jamendo and Audius.
+// Command meowmux is a terminal music player for Audius and Jamendo.
 package main
 
 import (

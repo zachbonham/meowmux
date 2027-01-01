@@ -24,7 +24,8 @@ Still to check by eye and ear in a real terminal, as testing used an emulated on
 Not started, and not in a decided order.
 
 - [ ] **Likes and playlists:** planned through Audius sign-in (milestone A4). With Jamendo they would need login plus write access that Jamendo must approve
-- [ ] **macOS and Windows:** v1 is built and tested on Linux only
+- [ ] **Windows:** it compiles unchanged (January 2027) but hasn't been run. Opening the browser for sign-in is Linux-only code, and the README needs the config file's Windows path, `%AppData%\meowmux\config.toml`. Sound, cover art, resizing and sign-in need testing in Windows Terminal
+- [ ] **macOS:** it also compiles unchanged, and hasn't been run
 - [x] **License file:** MIT
 - [ ] **Sharing without each user registering:** Audius should solve this, as its API key can ship in the app; see "Audius" below
 - [x] **Audius as a second source:** see "Audius" below
@@ -33,7 +34,7 @@ Not started, and not in a decided order.
 
 ## Focus mode
 
-**Paused in December 2026.** The prototype "mostly works", but even the 10-minute version with changes got boring by about its midpoint. For now meowmux stays with Jamendo. Before picking this up again, decide whether the synth can be made interesting enough. If not, try a cloud generator instead (see the last finding below).
+**Paused in December 2026.** The prototype "mostly works", but even the 10-minute version with changes got boring by about its midpoint. For now meowmux only plays music from streaming services. Before picking this up again, decide whether the synth can be made interesting enough. If not, try a cloud generator instead (see the last finding below).
 
 Music for focus is a tool, not something to listen to closely. Focus mode makes it endlessly inside meowmux: a steady groove in a key and tempo you choose, with no service, account or model needed. Later, a short phrase such as "cosmic stoner beats" picks those settings.
 
@@ -41,7 +42,7 @@ Planned milestones, in order:
 
 - [ ] **F1. Synth engine:** move the prototype into `internal/synth`. It produces sound as it plays instead of rendering a file first. Offline tests check that the volume holds steady, with a loudness range under 2 LU.
 - [ ] **F2. Playing a synth:** the player can play a `beep.Streamer`, not only a URL (`Play` in `internal/player/player.go`), so volume, pause and the visualizer work unchanged.
-- [ ] **F3. Focus screen:** choose a key and progression (C minor is the default) and a tempo, and see what is playing. Jamendo's credit rules don't apply to music we make ourselves.
+- [ ] **F3. Focus screen:** choose a key and progression (C minor is the default) and a tempo, and see what is playing. The services' credit rules don't apply to music we make ourselves.
 - [ ] **F4. Change over time:** slow changes, such as moving between progressions or bringing the lead in and out, so an hour of listening doesn't wear thin. The volume still stays steady.
 - [ ] **F5. Phrase to settings:** a keyword table that maps words to key, tempo, drum energy, space, lead on or off, and beat. Testing favored it over small local models (see below). The prototype's beats are groove, halftime, drive and breaks. A shuffle beat was disliked and removed. When only the drums change, the beats sound much alike, so beats alone won't keep long listening from getting repetitive; that's F4's job. Calm phrases shouldn't go below about 72 BPM, because 68 BPM sounded too slow.
 
@@ -71,17 +72,17 @@ Planned milestones, in order:
   - **Lead:** it brings the lead in or out, fading over 4 bars.
 
   Leaving the lead out lowered the level by about 0.7 dB, and i–iv raised it about 0.5 dB. A slow leveler on the master (at most ±2 dB, smoothed over about 4 seconds) keeps the whole clip within about 0.9 dB. The prototype renders it about 11 times faster than it plays. Not yet judged by ear.
-- **Where the prototype is:** `~/source/zachbonham/main.go` (the synth) and `~/source/zachbonham/phrase.py` (the keyword table and model comparison), outside the repo. Run the synth with `go run main.go -key C -evolve -seconds 600 -out x.wav`.
+- **Where the prototype is:** `../main.go` (the synth) and `../phrase.py` (the keyword table and model comparison), relative to the repo root. They sit beside the repo and aren't part of it. Run the synth with `go run ../main.go -key C -evolve -seconds 600 -out x.wav`.
 - **Cloud generators** such as Google's Lyria RealTime (streaming music steered by text), ElevenLabs Music and Stable Audio have APIs and sound far more like recordings. They need a key, may cost money and give up working offline. Their terms and prices haven't been checked.
 
 ## Audius
 
-A second music source, next to Jamendo, plugged in behind `source.Source`. Its API key can be shipped inside the app, so people could use meowmux without registering anything, and users can sign in for likes and playlists. Researched December 2026 from Audius's API spec and server code on GitHub, as their docs site didn't load.
+meowmux's main music source, and the default. It works without registering anything, its API key may be shipped inside the app, and users can sign in, which likes and playlists will build on. Jamendo is an optional second source; both sit behind `source.Source`. Researched December 2026 from Audius's API spec and server code on GitHub, as their docs site didn't load.
 
 **How it works:**
 
 - **No server of ours.** Sign-in runs directly between meowmux and Audius, and audio streams straight from Audius's storage servers to the user. We pay for no bandwidth.
-- **Nothing cached**, the same as with Jamendo.
+- **Nothing cached.** Audio, covers and search results stay in memory.
 - **Sign-in for a CLI:** meowmux listens on a fixed local address such as `http://127.0.0.1:47823/callback` and opens the browser at Audius's sign-in page with the API key and a PKCE code. After the user approves, it exchanges the returned code for tokens. No secret is involved. The redirect address must be registered in the Audius app settings and match exactly, port included, so register two or three ports in case one is busy. Over SSH, meowmux prints the sign-in link to open on another device.
 - **Tokens:** access tokens last 1 hour and refresh tokens 30 days. Whether the refresh token may be kept between sessions is an open question; see "What the terms require" below.
 
@@ -97,7 +98,7 @@ A second music source, next to Jamendo, plugged in behind `source.Source`. Its A
 
 - [x] **A0. Terms:** read in December 2026; see "What the terms require" below.
 - [x] **A1. Audius source:** `internal/source/audius`, chosen with `-source audius` or `source = "audius"` in the config file. Search, genre filters (matched to Audius's genre names), and this week's trending tracks when there's no search. Gated and unstreamable tracks are skipped. The player credits the artist, copyright, license (else the Open Music License) and the track's Audius page. The API key is optional. The live test streams a full track, and cover art loads.
-- [x] **A2. Choosing a source:** `ctrl+s` on the search screen switches between Jamendo and Audius and searches again. Audius is always offered; Jamendo only with a client ID. The service meowmux started with comes first. Each track keeps its own service's credits, so a queue can mix them.
+- [x] **A2. Choosing a source:** `ctrl+s` on the search screen switches between Audius and Jamendo and searches again. Audius is always offered; Jamendo only with a client ID. The service meowmux started with comes first. Each track keeps its own service's credits, so a queue can mix them.
 - [x] **A3. Sign-in:** `a` on the player opens the account screen, which opens Audius's sign-in in the browser and continues once you approve. The screen shows a short local link (`http://127.0.0.1:47823/`) that forwards to the full one, since terminals break long wrapped links; `ctrl+l` copies the full link for other devices, and an address box takes the page the browser ended up on when the callback can't reach meowmux, as over SSH. Read access only. Tokens stay in memory, refresh one at a time (Audius rotates refresh tokens and revokes the session if an old one is reused), and are revoked on sign-out and when meowmux quits. Needs the API key. Tested by signing in and out of a real account.
 - [ ] **A4. Likes and playlists:** for signed-in users, using the `write` scope. Users approve once more, as A3 asked only for read access.
 - [ ] **A5. Watching usage:** read the monthly requests remaining that Audius reports on each response, so we see the limit coming.
@@ -139,9 +140,9 @@ Planned milestones, in order:
 
 - [x] **R0. Changelog:** `CHANGELOG.md`, in the Keep a Changelog format. Each change adds its user-facing lines under "Unreleased", and a release renames that section to its version.
 - [ ] **R1. Versions:** `internal/version` gets a `Version` that release builds set with `-ldflags "-X …"`, and that `go install` builds read from `runtime/debug.ReadBuildInfo`; otherwise it's `dev`. Add `-version`, and send `meowmux/<version>` as the User-Agent.
-- [ ] **R2. `go install`:** tag `v1.0.0`, turning "Unreleased" in the changelog into `[1.0.0]`, and document `go install github.com/zachbonham/meowmux/cmd/meowmux@latest` in the README, with what Linux needs for sound.
-- [ ] **R3. Release builds:** a GitHub Actions workflow runs GoReleaser on each tag, building binaries and a GitHub release whose notes come from the changelog.
-- [ ] **R4. Scoop:** a Scoop bucket for Windows users that GoReleaser updates on each release. Needs meowmux to work on Windows first; see "macOS and Windows" under "Later".
+- [ ] **R2. Release builds:** a GitHub Actions workflow runs GoReleaser on each tag, building binaries and a GitHub release whose notes come from the changelog.
+- [ ] **R3. First release:** tag `v1.0.0`, turning "Unreleased" in the changelog into `[1.0.0]`. Add an Install section to the README for Linux: the release download, and `go install github.com/zachbonham/meowmux/cmd/meowmux@latest`, with what Linux needs for sound.
+- [ ] **R4. Scoop:** a manifest in this repo, `bucket/meowmux.json`, that GoReleaser updates on each release, as [dvr-cli](https://github.com/zachbonham/dvr-cli) does. Add Windows to the README's Install section: `scoop bucket add meowmux https://github.com/zachbonham/meowmux`, then `scoop install meowmux`. Needs meowmux to work on Windows first; see "Windows" under "Later". A wider Scoop listing can come later.
 
 ## Sharing and other services
 
@@ -166,7 +167,7 @@ Researched December 2026. Check again before building on any of it.
 | Jamendo, not Pixabay | Pixabay's API has no music, and its terms prohibit scraping |
 | Release builds don't include our client ID, for now | Jamendo's terms treat client IDs as personal; ask Jamendo before shipping one |
 | Music sources sit behind `source.Source` | Local files or another service can be added without changing the player |
-| Audio and covers stay in memory | Jamendo's terms restrict caching |
+| Audio and covers stay in memory | Both services' terms restrict caching |
 | Audius is the next music source | Its API key can ship in the app, sign-in suits a CLI, and streams are MP3 |
 | No server of ours for sign-in or audio | Audius sign-in needs no secret, a server wouldn't raise the limit, and serving audio would cost bandwidth |
 | No caching of search results or track details, for now (December 2026) | Not wanted yet; streaming is most of the requests anyway |
@@ -182,9 +183,10 @@ Researched December 2026. Check again before building on any of it.
 | Cover art uses Bubble Tea's `tea.Image` | It picks real images or half-blocks to suit the terminal, so we maintain neither |
 | Semantic versions, starting at `v1.0.0` (December 2026) | Every tool expects them, including `go install`, GoReleaser and Scoop, and they stay short; date tags that `go install` accepts read like `v1.20261222.0`. The changelog gives each release's date |
 | `CHANGELOG.md` records user-facing changes (December 2026) | Testers, and Zach, can see what changed without reading commits |
+| The Scoop manifest lives in this repo (January 2027) | Scoop can use any repo as a bucket, which already works well for dvr-cli, so there is no second repo to maintain |
 | MIT license (December 2026) | Lets others reuse the code freely, and suits a hobby project |
 | We index MP3 frames ourselves (`internal/player/frames.go`) | The MP3 library can only seek once the whole file has downloaded |
 | The bars lag the decoder by 100 ms (`latency` in `internal/player/player.go`) | Audio is decoded that far ahead of being heard |
 | Focus music comes from a synth written in Go, not an AI model | Local MusicGen ran slower than realtime and failed listening tests, larger models don't fit a 4 GB GPU, and a synth keeps the beat and the volume steady by design |
 | Focus music keeps a steady volume, and nothing enters later at a louder level | Changes in volume were the strongest complaint in listening tests |
-| Focus mode is paused; meowmux stays with Jamendo for now (December 2026) | The synth kept a good groove but got boring within 10 minutes, even with changes every 50 seconds |
+| Focus mode is paused; meowmux only plays streamed music for now (December 2026) | The synth kept a good groove but got boring within 10 minutes, even with changes every 50 seconds |

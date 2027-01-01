@@ -2,7 +2,7 @@
 
 # meowmux
 
-A terminal music player for free music from [Audius](https://audius.co) and [Jamendo](https://www.jamendo.com), with cover art and a live visualizer.
+A terminal music player for free music from [Audius](https://audius.co), with cover art and a live visualizer. It can also play from [Jamendo](https://www.jamendo.com).
 
 ![meowmux screenshot](./screenshot.jpg)
 
@@ -16,18 +16,18 @@ This gif shows real interactions with meowmux controls - the cover art doesn't r
 
 You need Linux with PulseAudio or PipeWire, and Go 1.26 or later.
 
-1. Pick a music service:
+1. Pick a music service. To just play music from Audius, skip to step 3.
    - **Audius** (the default) works without registering. An API key from [api.audius.co/plans](https://api.audius.co/plans) is optional, but needed to sign in; without one, Audius limits requests by IP address.
-   - **Jamendo** needs a client ID. Create a free app at [devportal.jamendo.com](https://devportal.jamendo.com) to get one. Without a client ID, meowmux doesn't offer Jamendo.
-2. Put your choices in `~/.config/meowmux/config.toml`:
+   - **Jamendo** (optional) needs a client ID. Create a free app at [devportal.jamendo.com](https://devportal.jamendo.com) to get one. Without a client ID, meowmux doesn't offer Jamendo.
+2. Put any choices in `~/.config/meowmux/config.toml`:
 
    ```toml
-   source = "jamendo"                # optional; "audius" is the default
-   jamendo_client_id = "your-id-here"
-   audius_api_key = "your-key-here"  # optional
+   audius_api_key = "your-key-here"    # only needed to sign in
+   jamendo_client_id = "your-id-here"  # only needed for Jamendo
+   source = "audius"                   # the default; "jamendo" starts there instead
    ```
 
-   The `JAMENDO_CLIENT_ID` and `AUDIUS_API_KEY` environment variables take priority over the file, and so does the `-source` flag. `source` only picks where meowmux starts: with a Jamendo client ID, you can search either service from the search screen. Audius also gives you a bearer token: meowmux never needs it, so keep it out of the config.
+   The `AUDIUS_API_KEY` and `JAMENDO_CLIENT_ID` environment variables take priority over the file, and so does the `-source` flag. `source` only picks where meowmux starts: with a Jamendo client ID, you can search either service from the search screen. Audius also gives you a bearer token: meowmux never needs it, so keep it out of the config.
 3. Build and run:
 
    ```bash
@@ -113,9 +113,9 @@ Pressing `a` in the player opens this screen and starts signing in.
 
 - **Cover art** is a sharp image in terminals that support one, such as Ghostty and Kitty, and colored blocks elsewhere. Inside tmux, sharp images need `set -g allow-passthrough on`.
 - **Seeking** reaches as far as the track has downloaded, which is usually all of it within a few seconds.
-- **Jamendo's API** is free for non-commercial use only, with a monthly request limit. Each track has its own Creative Commons license, shown in the player.
 - **Audius's API** is free, and its tracks are covered by the [Open Music License](https://audius.org/open-music-license.pdf) unless they name their own. The player shows each track's artist, copyright, license and Audius page. Using Audius through meowmux means agreeing to its [API Terms](https://audius.co/documents/ApiTerms.pdf) and [Privacy Policy](https://audius.co/legal/privacy-policy).
 - **Signing in to Audius** opens Audius's sign-in page in your browser, which then returns to meowmux at `http://127.0.0.1:47823/callback` (or port 47824 or 47825 if that one is busy). If your Audius app lists redirect URIs in its settings, add those three. Over SSH, press `ctrl+l` on the account screen to copy the link, sign in on any device, then paste the address the browser ends up on. You stay signed in only while meowmux runs.
+- **Jamendo's API** is free for non-commercial use only, with a monthly request limit. Each track has its own Creative Commons license, shown in the player.
 - **Nothing is saved to disk.** Audio and covers stay in memory, as both services' terms restrict caching.
 
 ## Development
@@ -127,7 +127,7 @@ MEOWMUX_LIVE=1 go test ./internal/player       # also streams real tracks from b
 
 | Package | Purpose |
 |---|---|
-| `internal/source` | What a track and a music source are; `jamendo` and `audius` implement it |
+| `internal/source` | What a track and a music source are; `audius` and `jamendo` implement it |
 | `internal/player` | Streaming, decoding, seeking and audio output |
 | `internal/visualizer` | Turns samples into bar levels |
 | `internal/artwork` | Downloads covers |
