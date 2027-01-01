@@ -101,6 +101,22 @@ var themes = []theme{
 		track:    shade{"#E2D6C6", "#3A2E27"},
 		err:      shade{"#B3261E", "#E5675A"},
 	}},
+	// Heroku's dusty violet and lavender, as its site looked around 2012.
+	{"heroku", palette{
+		title:    shade{"#6762A6", "#C9C3E6"},
+		artist:   shade{"#2E2A4A", "#F4F2FB"},
+		text:     shade{"#2E2A4A", "#E4E0F2"},
+		muted:    shade{"#77738F", "#8F8AAE"},
+		border:   shade{"#9D97CC", "#6762A6"},
+		helpKey:  shade{"#4F4A8C", "#AFA8DC"},
+		accent:   shade{"#6762A6", "#6762A6"},
+		onAccent: shade{"#FFFFFF", "#FFFFFF"},
+		barsLow:  shade{"#4F4A8C", "#6762A6"},
+		barsHigh: shade{"#9D97CC", "#C9C3E6"},
+		progress: shade{"#6762A6", "#9D97CC"},
+		track:    shade{"#DEDAEE", "#363250"},
+		err:      shade{"#B8324A", "#F08A9B"},
+	}},
 }
 
 // ThemeNames lists the themes, starting with the default.
