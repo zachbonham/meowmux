@@ -12,11 +12,42 @@ This gif shows real interactions with meowmux controls - the cover art doesn't r
 ![meowmux demo](./demo.gif)
 
 
+## Install
+
+meowmux runs on Linux and Windows. macOS hasn't been tried.
+
+### Linux
+
+Sound needs PulseAudio or PipeWire, which most desktops already have.
+
+Download the `linux_amd64` file, or `linux_arm64` for ARM, from the [latest release](https://github.com/zachbonham/meowmux/releases/latest). Then, in the folder you saved it to:
+
+```bash
+tar -xzf meowmux_*_linux_*.tar.gz meowmux
+install -D meowmux ~/.local/bin/meowmux
+```
+
+If your shell can't find `meowmux` afterwards, add `~/.local/bin` to your `PATH`.
+
+### Windows
+
+Use [Windows Terminal](https://aka.ms/terminal). Download the `windows_amd64` zip, or `windows_arm64` for ARM, from the [latest release](https://github.com/zachbonham/meowmux/releases/latest), extract it, and run `.\meowmux.exe` from that folder. meowmux isn't signed, so Windows may warn you the first time.
+
+### With Go
+
+With Go 1.26 or later, on either system:
+
+```bash
+go install github.com/zachbonham/meowmux/cmd/meowmux@latest
+```
+
+This puts `meowmux` in the `go/bin` folder in your home folder, unless you've set `GOBIN` or `GOPATH`.
+
 ## Setup
 
-You need Go 1.26 or later, and either Linux with PulseAudio or PipeWire, or Windows with [Windows Terminal](https://aka.ms/terminal).
+meowmux plays music from Audius with no setup: just run `meowmux`. To sign in, use Jamendo or change the defaults:
 
-1. Pick a music service. To just play music from Audius, skip to step 3.
+1. Pick a music service.
    - **Audius** (the default) works without registering. An API key from [api.audius.co/plans](https://api.audius.co/plans) is optional, but needed to sign in; without one, Audius limits requests by IP address.
    - **Jamendo** (optional) needs a client ID. Create a free app at [devportal.jamendo.com](https://devportal.jamendo.com) to get one. Without a client ID, meowmux doesn't offer Jamendo.
 2. Put any choices in the config file, `~/.config/meowmux/config.toml` on Linux or `%AppData%\meowmux\config.toml` on Windows:
@@ -28,12 +59,6 @@ You need Go 1.26 or later, and either Linux with PulseAudio or PipeWire, or Wind
    ```
 
    The `AUDIUS_API_KEY` and `JAMENDO_CLIENT_ID` environment variables take priority over the file, and so does the `-source` flag. `source` only picks where meowmux starts: with a Jamendo client ID, you can search either service from the search screen. Audius also gives you a bearer token: meowmux never needs it, so keep it out of the config.
-3. Build and run:
-
-   ```bash
-   go build ./cmd/meowmux
-   ./meowmux    # meowmux.exe on Windows
-   ```
 
 ## Usage
 
@@ -122,6 +147,7 @@ Pressing `a` in the player opens this screen and starts signing in.
 ## Development
 
 ```bash
+go build ./cmd/meowmux                         # makes ./meowmux, or meowmux.exe on Windows
 go test ./...                                  # offline
 MEOWMUX_LIVE=1 go test ./internal/player       # also streams real tracks from both services
 ```

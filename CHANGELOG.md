@@ -2,12 +2,19 @@
 
 What changed in meowmux, newest first. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
-meowmux has no releases yet. Until it does, changes are grouped by the day they reached `main`, and new ones collect under "Unreleased". Releases will follow [semantic versioning](https://semver.org), starting at 1.0.0; see "Releases" in [ROADMAP.md](ROADMAP.md).
+New changes collect under "Unreleased" until the next release. Releases follow [semantic versioning](https://semver.org), starting at 1.0.0. Changes from before the first release are grouped by the day they reached `main`, and are all part of 1.0.0.
 
 ## Unreleased
 
+## [1.0.0] - 2027-01-01
+
+The first release of meowmux, a terminal music player for free music from Audius and, optionally, Jamendo. It has search, a queue, cover art, a live visualizer, themes and Audius sign-in, and runs on Linux and Windows. The [README](https://github.com/zachbonham/meowmux#install) covers installing it, and the [changelog](https://github.com/zachbonham/meowmux/blob/main/CHANGELOG.md) lists everything from before this release.
+
+Most recently:
+
 ### Added
 
+- **Downloads** for Linux and Windows, and installing with `go install`.
 - **Windows support**, in Windows Terminal.
 - `meowmux -version` prints the version. Builds that aren't releases say `dev`, followed by the commit they were built from when Go recorded it. Please include it when reporting a problem.
 
@@ -50,3 +57,5 @@ meowmux has no releases yet. Until it does, changes are grouped by the day they 
 - A live visualizer that moves with the music.
 - Cover art, as a sharp image in terminals that support one and colored blocks elsewhere.
 - Clear error messages, and a layout that fits small windows.
+
+[1.0.0]: https://github.com/zachbonham/meowmux/releases/tag/v1.0.0
