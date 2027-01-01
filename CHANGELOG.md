@@ -10,7 +10,7 @@ New changes collect under "Unreleased" until the next release. Releases follow [
 
 ### Added
 
-- A new theme, **`heroku`**: dusty violet and lavender, after Heroku's look around 2012. Press `t` to reach it, or set `theme = "heroku"`.
+- A new theme, **`heroku`**: deep purple and lavender, after Heroku's look around 2012. Press `t` to reach it, or set `theme = "heroku"`.
 - Installing and updating with [Scoop](https://scoop.sh) on Windows.
 
 ## [1.0.0] - 2027-01-01

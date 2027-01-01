@@ -90,7 +90,7 @@ meowmux -version               # print the version, for reporting problems
 | `charm` (default) | Charm's pink, purple and white, with green accents |
 | `catppuccin` | Catppuccin Latte or Mocha, to suit the terminal |
 | `ember` | Warm amber and rust on cream |
-| `heroku` | Dusty violet and lavender, after Heroku around 2012 |
+| `heroku` | Deep purple and lavender, after Heroku around 2012 |
 
 Press `t` to try each one. To keep one, add it to the config file:
 
