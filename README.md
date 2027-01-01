@@ -31,14 +31,21 @@ If your shell can't find `meowmux` afterwards, add `~/.local/bin` to your `PATH`
 
 ### Windows
 
-Use [Windows Terminal](https://aka.ms/terminal). With [Scoop](https://scoop.sh):
+Use [Windows Terminal](https://aka.ms/terminal). To install with [Scoop](https://scoop.sh):
 
 ```powershell
 scoop bucket add meowmux https://github.com/zachbonham/meowmux
 scoop install meowmux
 ```
 
-`scoop update meowmux` gets new versions.
+To upgrade, quit meowmux, then:
+
+```powershell
+scoop update            # refreshes the list of versions
+scoop update meowmux
+```
+
+`meowmux -version` shows which version you have. Upgrading keeps your config file. To remove meowmux, run `scoop uninstall meowmux`.
 
 Without Scoop, download the `windows_amd64` zip, or `windows_arm64` for ARM, from the [latest release](https://github.com/zachbonham/meowmux/releases/latest), extract it, and run `.\meowmux.exe` from that folder. meowmux isn't signed, so Windows may warn you the first time.
 
