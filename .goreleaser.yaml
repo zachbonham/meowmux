@@ -1,0 +1,33 @@
+# GoReleaser builds meowmux for each system and publishes a GitHub release
+# when a v* tag is pushed. See .github/workflows/release.yml.
+version: 2
+
+project_name: meowmux
+
+builds:
+  - main: ./cmd/meowmux
+    binary: meowmux
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, windows] # macOS compiles too, but hasn't been tried
+    goarch: [amd64, arm64]
+    flags: [-trimpath]
+    ldflags:
+      - -s -w -X github.com/zachbonham/meowmux/internal/version.release={{ .Version }}
+
+archives:
+  - formats: [tar.gz]
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+    files:
+      - LICENSE
+      - README.md
+      - CHANGELOG.md
+
+checksum:
+  name_template: checksums.txt
+
+# Test builds, which are never published.
+snapshot:
+  version_template: dev-{{ .ShortCommit }}

@@ -28,6 +28,7 @@ func TestLoad(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			dir := t.TempDir()
 			t.Setenv("XDG_CONFIG_HOME", dir)
+			t.Setenv("AppData", dir) // the same on Windows
 			t.Setenv(EnvClientID, tt.env)
 			t.Setenv(EnvAudius, tt.audiusEnv)
 			if tt.file != "" {
